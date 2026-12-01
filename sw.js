@@ -4,7 +4,7 @@
 // See: https://github.com/smuelLuB/DailyDash/issues/6
 
 /* ── CACHE CONFIG ────────────────────────────────────────────────── */
-const CACHE_VERSION = 'v3';
+const CACHE_VERSION = 'v5';
 const CACHE_NAME = 'app-' + CACHE_VERSION;
 
 // Precached URLs — installed atomically on the install event.
@@ -20,6 +20,7 @@ const PRECACHE_URLS = [
   './sw.js',
   './icon-192.png',
   './icon-512.png',
+  './fonts/atkinson-hyperlegible-next-latin-wght.woff2',
   'https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.9.0/dist/tabler-icons.min.css',
   'https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.9.0/dist/fonts/tabler-icons.woff2?v3.9.0',
   'https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.9.0/dist/fonts/tabler-icons.woff?',
@@ -49,37 +50,40 @@ self.addEventListener('activate', (event) => {
 /* ── MESSAGES — notification pipeline ──────────────────────────────── */
 let waterTimer = null;
 let waterNotificationOpts = null;
-let shutdownTimer = null;
-let shutdownNotificationOpts = null;
+let windDownTimer = null;
+let windDownNotificationOpts = null;
 
-function swNextFireTime(from) {
-  const d = new Date(from);
-  const nineAM = new Date(d); nineAM.setHours(9, 0, 0, 0);
-  const ninePM = new Date(d); ninePM.setHours(21, 0, 0, 0);
+// Settings sent by the page; defaults cover messages from an older page.
+let waterSettings = { intervalMin: 90, windDownTime: '21:00' };
+let windDownTime = '21:00';
 
-  if (d < nineAM) return nineAM.getTime();
-  if (d >= ninePM) {
-    const tomorrow9am = new Date(nineAM);
-    tomorrow9am.setDate(tomorrow9am.getDate() + 1);
-    return tomorrow9am.getTime();
-  }
-
-  const msSince9am = d.getTime() - nineAM.getTime();
-  const slotMs = 90 * 60 * 1000;
-  const slots = Math.floor(msSince9am / slotMs);
-  const next = nineAM.getTime() + (slots + 1) * slotMs;
-
-  if (next > ninePM.getTime()) {
-    const tomorrow9am = new Date(nineAM);
-    tomorrow9am.setDate(tomorrow9am.getDate() + 1);
-    return tomorrow9am.getTime();
-  }
-  return next;
+function swHM(hhmm) {
+  return /^([01]\d|2[0-3]):[0-5]\d$/.test(hhmm) ? hhmm.split(':').map(Number) : [21, 0];
 }
 
-function swScheduleWater(nextFireISO, opts) {
+// Mirrors calculateNextFire and waterDailyTimes in index.html. Windows run 09:00 → wind-down;
+// a wind-down at or before 09:00 is after midnight (end shifted by 1440 minutes).
+function swNextFireTime(from, intervalMin, windDownTime) {
+  const step = [30, 45, 60, 90, 120].includes(intervalMin) ? intervalMin : 90;
+  const [eh, em] = swHM(windDownTime);
+  let windowEnd = eh * 60 + em;
+  if (windowEnd <= 9 * 60) windowEnd += 1440;
+  const times = [];
+  for (let t = 9 * 60; t < windowEnd; t += step) times.push(t);
+  const d = new Date(from);
+  for (let dayOffset = -1; dayOffset <= 1; dayOffset++) {
+    const base = new Date(d); base.setDate(base.getDate() + dayOffset); base.setHours(0, 0, 0, 0);
+    for (const t of times) {
+      const slot = new Date(base); slot.setHours(0, t, 0, 0);
+      if (slot > d) return slot.getTime();
+    }
+  }
+}
+
+function swScheduleWater(nextFireISO, opts, settings) {
   if (waterTimer) { clearTimeout(waterTimer); waterTimer = null; }
   if (opts) waterNotificationOpts = opts;
+  if (settings && settings.intervalMin) waterSettings = settings;
 
   const fireAt = new Date(nextFireISO).getTime();
   const delay = Math.max(0, fireAt - Date.now());
@@ -93,65 +97,58 @@ function swScheduleWater(nextFireISO, opts) {
       tag: 'water-reminder',
     }).catch(() => {});
 
-    // Reschedule next 90-min slot
-    const next = swNextFireTime(Date.now());
-    const nextDay = new Date(next).toDateString();
-    const today = new Date().toDateString();
-    if (nextDay === today) {
-      swScheduleWater(new Date(next).toISOString());
+    // Reschedule the next slot
+    const next = swNextFireTime(Date.now(), waterSettings.intervalMin, waterSettings.windDownTime);
+    // Keep chaining through midnight; stop only at the start of a new 09:00 window (the page resyncs on open).
+    const nextDate = new Date(next);
+    if (!(nextDate.getHours() === 9 && nextDate.getMinutes() === 0)) {
+      swScheduleWater(nextDate.toISOString());
     }
   }, delay);
 }
 
-function swScheduleShutdown(nextFireISO, opts) {
-  if (shutdownTimer) { clearTimeout(shutdownTimer); shutdownTimer = null; }
-  if (opts) shutdownNotificationOpts = opts;
+function swScheduleWindDown(nextFireISO, opts, time) {
+  if (windDownTimer) { clearTimeout(windDownTimer); windDownTimer = null; }
+  if (opts) windDownNotificationOpts = opts;
+  if (time) windDownTime = time;
 
   const fireAt = new Date(nextFireISO).getTime();
   const delay = Math.max(0, fireAt - Date.now());
 
-  shutdownTimer = setTimeout(() => {
-    self.registration.showNotification('DailyDash', shutdownNotificationOpts || {
-      body: 'Time to shut down for the day — tidy up, review, and plan for tomorrow 🌙',
+  windDownTimer = setTimeout(() => {
+    self.registration.showNotification('DailyDash', windDownNotificationOpts || {
+      body: 'Time to wind down — tidy up, review, and plan for tomorrow 🌙',
       vibrate: [200, 200, 200, 200],
       requireInteraction: true,
       icon: './icon-192.png',
-      tag: 'shutdown-reminder',
+      tag: 'wind-down-reminder',
     }).catch(() => {});
 
     // Reschedule for same time tomorrow
     const next = new Date();
-    next.setHours(21, 0, 0, 0);
+    const [h, m] = swHM(windDownTime);
     next.setDate(next.getDate() + 1);
-    swScheduleShutdown(next.toISOString());
+    next.setHours(h, m, 0, 0);
+    swScheduleWindDown(next.toISOString());
   }, delay);
 }
 
 self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'show-test-notification') {
-    self.registration.showNotification('DailyDash', {
-      body: 'Test notification — heads-up + vibration',
-      vibrate: [300, 150, 300],
-      requireInteraction: true,
-      icon: './icon-192.png',
-      tag: 'test-notification',
-    }).catch(() => {});
-  }
-
   if (event.data && event.data.type === 'schedule-water') {
-    swScheduleWater(event.data.nextFire, event.data.notificationOpts);
+    swScheduleWater(event.data.nextFire, event.data.notificationOpts,
+      { intervalMin: event.data.intervalMin, windDownTime: event.data.windDownTime });
   }
 
   if (event.data && event.data.type === 'cancel-water') {
     if (waterTimer) { clearTimeout(waterTimer); waterTimer = null; }
   }
 
-  if (event.data && event.data.type === 'schedule-shutdown') {
-    swScheduleShutdown(event.data.nextFire, event.data.notificationOpts);
+  if (event.data && (event.data.type === 'schedule-wind-down' || event.data.type === 'schedule-shutdown')) { // LEGACY: remove 'schedule-shutdown' after next release
+    swScheduleWindDown(event.data.nextFire, event.data.notificationOpts, event.data.windDownTime);
   }
 
-  if (event.data && event.data.type === 'cancel-shutdown') {
-    if (shutdownTimer) { clearTimeout(shutdownTimer); shutdownTimer = null; }
+  if (event.data && (event.data.type === 'cancel-wind-down' || event.data.type === 'cancel-shutdown')) { // LEGACY: remove 'cancel-shutdown' after next release
+    if (windDownTimer) { clearTimeout(windDownTimer); windDownTimer = null; }
   }
 });
 

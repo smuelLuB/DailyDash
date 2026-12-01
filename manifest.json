@@ -1,7 +1,7 @@
 {
   "name": "Daily Dashboard",
   "short_name": "Dashboard",
-  "description": "ADHD daily planner — habits, top 3, MIT, deep work, shutdown ritual",
+  "description": "ADHD daily planner — habits, top 3, MIT, deep work, wind-down ritual",
   "start_url": ".",
   "display": "standalone",
   "background_color": "#f8f8f7",

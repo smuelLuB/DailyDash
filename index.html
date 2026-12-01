@@ -16,8 +16,19 @@
         integrity="sha384-QvR1GM9u92ZefTDtJJHYYhMpBNVcTCxfWikeZRuqdGO3n81PA6sjSDn6GjBQ07rh"
         crossorigin="anonymous" />
   <style>
+    /* ── TYPEFACE ────────────────────────────────────────────────── */
+    /* Atkinson Hyperlegible Next (SIL OFL, see fonts/OFL.txt), bundled so it works offline. */
+    @font-face {
+      font-family: 'Atkinson Hyperlegible Next';
+      src: url(fonts/atkinson-hyperlegible-next-latin-wght.woff2) format('woff2');
+      font-weight: 200 800;
+      font-style: normal;
+      font-display: swap;
+    }
+
     /* ── DESIGN TOKENS ───────────────────────────────────────────── */
     :root {
+      color-scheme: light dark; /* native controls (time picker, select) follow the scheme */
       /* backgrounds */
       --bg:        #f8f8f7;
       --surface:   #ffffff;
@@ -42,9 +53,27 @@
       --warning:        #854F0B;
       --warning-bg:     #FAEEDA;
       --warning-border: #FAC775;
+      /* done colour (Settings → Appearance): every completed state uses --done*; default green */
+      --done:           var(--success);
+      --done-bg:        var(--success-bg);
+      --done-border:    var(--success-border);
+      --on-done:        #fff;   /* check mark / label on a solid --done fill */
+      --done-blue:      var(--accent);
+      --done-coral:     #B33A27;   /* darker than --prog-coral so text on the tint reaches 4.5:1 */
+      --done-teal:      #0A7170;
+      --done-purple-bg:     #EEEDFE;
+      --done-purple-border: #CECBF6;
+      --done-coral-bg:      #FAECE7;
+      --done-coral-border:  #F5C4B3;
+      --done-teal-bg:       #E0F5F4;
+      --done-teal-border:   #9ED9D8;
+      /* progress bar colour choices (Settings) */
+      --prog-purple:   #6B3FA0;
+      --prog-coral:    #C2412D;
+      --prog-teal:     #0E7C7B;
       /* misc */
       --radius: 12px;
-      --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font: 'Atkinson Hyperlegible Next', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       --check-ref: 20px;   /* reference done-circle size; its right edge sits flush at the 16px card inset */
     }
     @media (prefers-color-scheme: dark) {
@@ -67,11 +96,32 @@
         --warning:        #EF9F27;
         --warning-bg:     #2a1a04;
         --warning-border: #854F0B;
+        --on-done:        #111;
+        --done-blue:      #5AA5EB;   /* --accent is only 4.1:1 on its tint in dark */
+        --done-coral:     #F0836B;
+        --done-teal:      #3CC7C4;
+        --done-purple-bg:     #1e1433;
+        --done-purple-border: #4c3a80;
+        --done-coral-bg:      #2e1610;
+        --done-coral-border:  #7a3324;
+        --done-teal-bg:       #082a2a;
+        --done-teal-border:   #155e5d;
+        --prog-purple:   #A78BFA;
+        --prog-coral:    #F0836B;
+        --prog-teal:     #3CC7C4;
       }
     }
+    /* Done colour choice (Settings → Appearance). Default :root is green. Each choice points --done*
+       at one existing trio or a done-purple/coral/teal pair; var() resolves per scheme, so dark follows. */
+    :root[data-done="blue"]   { --done: var(--done-blue);   --done-bg: var(--accent-bg);      --done-border: var(--accent-border); }
+    :root[data-done="amber"]  { --done: var(--warning);     --done-bg: var(--warning-bg);     --done-border: var(--warning-border); }
+    :root[data-done="purple"] { --done: var(--prog-purple); --done-bg: var(--done-purple-bg); --done-border: var(--done-purple-border); }
+    :root[data-done="coral"]  { --done: var(--done-coral);  --done-bg: var(--done-coral-bg);  --done-border: var(--done-coral-border); }
+    :root[data-done="teal"]   { --done: var(--done-teal);   --done-bg: var(--done-teal-bg);   --done-border: var(--done-teal-border); }
 
     /* ── RESET ───────────────────────────────────────────────────── */
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    button, input, select, textarea { font-family: var(--font); } /* form controls do not inherit the family */
     html, body { height: 100%; overflow-x: hidden; }
     body {
       background: var(--bg);
@@ -88,7 +138,7 @@
 
     /* ── TOP BAR ─────────────────────────────────────────────────── */
     .top-bar     { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 1.75rem; }
-    .date-label  { font-size: 11px; color: var(--accent); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 3px; }
+    .date-label  { font-size: 13px; font-weight: 600; color: var(--accent); margin-bottom: 3px; }
     .today-label { font-size: 34px; font-weight: 700; color: var(--text); letter-spacing: -0.5px; }
     .icon-row    { display: flex; gap: 8px; padding-top: 6px; }
     .icon-btn    {
@@ -100,15 +150,13 @@
 
     /* ── PROGRESS ────────────────────────────────────────────────── */
     .progress-wrap  { margin-bottom: 2rem; }
-    .progress-bar   { height: 3px; background: var(--border); border-radius: 99px; overflow: hidden; margin-bottom: 6px; }
+    .progress-bar   { height: 6px; background: var(--border); border-radius: 99px; overflow: hidden; margin-bottom: 6px; }
     .progress-fill  { height: 100%; background: var(--accent); border-radius: 99px; transition: width 0.4s ease; }
-    .progress-label { font-size: 12px; color: var(--text-muted); }
 
     /* ── SECTIONS ────────────────────────────────────────────────── */
     .section       { margin-bottom: 2rem; }
     .section-title {
-      font-size: 11px; font-weight: 600; color: var(--text-muted);
-      letter-spacing: 0.1em; text-transform: uppercase;
+      font-size: 15px; font-weight: 600; color: var(--text-secondary);
       margin-bottom: 0.75rem; padding-bottom: 0.5rem;
       border-bottom: 1px solid var(--border);
     }
@@ -117,8 +165,8 @@
     .habits-title { display: flex; align-items: center; justify-content: space-between; }
     .streak-badge {
       display: flex; align-items: center; gap: 4px;
-      font-size: 11px; font-weight: 700; color: var(--success);
-      background: var(--success-bg); border: 1px solid var(--success-border);
+      font-size: 11px; font-weight: 700; color: var(--done);
+      background: var(--done-bg); border: 1px solid var(--done-border);
       border-radius: 6px; padding: 2px 7px;
       text-transform: none; letter-spacing: normal;
     }
@@ -127,7 +175,7 @@
       opacity: 0.45; color: var(--text-muted);
       background: var(--surface-2); border-color: var(--border);
     }
-    .habits     { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .habits     { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
     .habit-card {
       background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
       padding: 14px 8px; min-height: 92px;
@@ -135,19 +183,25 @@
       cursor: pointer; user-select: none; transition: transform 0.12s, background 0.15s, border-color 0.15s;
     }
     .habit-card:active { transform: scale(0.96); }
-    .habit-card.done { background: var(--success-bg); border-color: var(--success-border); }
+    .habit-card.done { background: var(--done-bg); border-color: var(--done-border); }
     .habit-card.done .habit-icon,
     .habit-card.done .habit-name,
-    .habit-card.done .habit-sub { color: var(--success); }
+    .habit-card.done .habit-sub { color: var(--done); }
     .habit-icon  { font-size: 24px; color: var(--text-secondary); }
-    .habit-name  { font-size: 13px; font-weight: 600; color: var(--text); text-align: center; }
+    .habit-name  { font-size: 13px; font-weight: 600; color: var(--text); text-align: center; max-width: 100%; overflow-wrap: anywhere; }
     .habit-sub   { font-size: 11px; color: var(--text-muted); text-align: center; }
+    .habit-custom { position: relative; }
+    .habit-remove { position: absolute; top: 2px; right: 2px; font-size: 14px; color: var(--text-muted); background: none; border: none; border-radius: 6px; padding: 6px; cursor: pointer; }
+    .habit-add { border-style: dashed; border-color: var(--border-strong); cursor: default; }
+    .habit-add[hidden] { display: none; }
+    .habit-add-btn { font: inherit; color: var(--text-muted); font-size: 24px; background: none; border: none; border-radius: var(--radius); width: 100%; height: 100%; cursor: pointer; }
+    .habit-add-input { font: inherit; font-size: 13px; font-weight: 600; color: var(--text); background: transparent; border: none; text-align: center; width: 100%; padding: 8px 6px; }
     .check-circle {
       --check-size: 20px;
       width: var(--check-size); height: var(--check-size); border-radius: 50%; border: 1.5px solid var(--border-strong);
       display: flex; align-items: center; justify-content: center; font-size: 11px; color: transparent;
     }
-    .habit-card.done .check-circle { background: var(--success); border-color: var(--success); color: #fff; }
+    .habit-card.done .check-circle { background: var(--done); border-color: var(--done); color: var(--on-done); }
 
     @keyframes check-pop {
       0%   { transform: scale(1); }
@@ -163,7 +217,7 @@
       border-radius: 6px; padding: 3px 7px; white-space: nowrap; flex-shrink: 0;
     }
     .br-input {
-      flex: 1; background: transparent; border: none;
+      flex: 1; min-width: 0; background: transparent; border: none;
       font-size: 14px; color: var(--text-secondary); outline: none; font-family: var(--font);
     }
     .br-input::placeholder { color: var(--text-muted); }
@@ -174,14 +228,14 @@
       background: transparent; display: flex; align-items: center; justify-content: center;
       font-size: 10px; color: transparent; cursor: pointer; flex-shrink: 0; transition: all 0.15s;
     }
-    .br-check.done { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .br-check.done { background: var(--done); border-color: var(--done); color: var(--on-done); }
 
     /* ── TASKS (MIT + 2 more) ────────────────────────────────────── */
     .tasks-list { display: flex; flex-direction: column; gap: 10px; }
     .task-row   { display: flex; align-items: center; gap: 12px; padding: 0 16px; border: 1px solid transparent; }
     .task-num   { font-size: 14px; font-weight: 600; color: var(--text-muted); width: 18px; flex-shrink: 0; }
     .task-input {
-      flex: 1; background: transparent; border: none;
+      flex: 1; min-width: 0; background: transparent; border: none;
       border-bottom: 1px solid var(--border); padding: 8px 0;
       font-size: 16px; color: var(--text); outline: none; font-family: var(--font);
     }
@@ -193,7 +247,7 @@
       background: transparent; display: flex; align-items: center; justify-content: center;
       font-size: 11px; color: transparent; cursor: pointer; flex-shrink: 0; transition: all 0.15s;
     }
-    .task-check.done { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .task-check.done { background: var(--done); border-color: var(--done); color: var(--on-done); }
     .task-row.done-state .task-input { text-decoration: line-through; opacity: 0.5; }
 
     /* ── MIT ─────────────────────────────────────────────────────── */
@@ -201,7 +255,7 @@
       background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
       padding: 16px; display: flex; flex-direction: column; gap: 10px;
     }
-    .mit-row.done-state { background: var(--warning-bg); border-color: var(--warning-border); }
+    .mit-row.done-state { background: var(--done-bg); border-color: var(--done-border); }
     .mit-row.done-state .mit-input { text-decoration: line-through; opacity: 0.5; }
     .mit-badge {
       font-size: 11px; font-weight: 700; color: var(--warning);
@@ -209,7 +263,7 @@
       border-radius: 6px; padding: 3px 7px; white-space: nowrap; flex-shrink: 0;
     }
     .mit-input {
-      flex: 1; background: transparent; border: none;
+      flex: 1; min-width: 0; background: transparent; border: none;
       font-size: 16px; font-weight: 600; color: var(--text);
       outline: none; font-family: var(--font);
     }
@@ -220,7 +274,7 @@
       background: transparent; display: flex; align-items: center; justify-content: center;
       font-size: 12px; color: transparent; cursor: pointer; flex-shrink: 0; transition: all 0.15s;
     }
-    .mit-check.done { background: var(--warning); border-color: var(--warning); color: #fff; }
+    .mit-check.done { background: var(--done); border-color: var(--done); color: var(--on-done); }
 
     .mit-top-row { display: flex; align-items: center; gap: 12px; }
     .br-sub-row  { display: flex; align-items: center; gap: 12px; }
@@ -245,9 +299,9 @@
       cursor: pointer; user-select: none; transition: transform 0.12s, background 0.15s, border-color 0.15s;
     }
     .block-card:active { transform: scale(0.96); }
-    .block-card.done   { background: var(--accent-bg); border-color: var(--accent-border); }
+    .block-card.done   { background: var(--done-bg); border-color: var(--done-border); }
     .block-card .bi    { font-size: 20px; color: var(--text-secondary); flex-shrink: 0; }
-    .block-card.done .bi { color: var(--accent); }
+    .block-card.done .bi { color: var(--done); }
     .block-info  { flex: 1; min-width: 0; }
     .block-name-input {
       background: transparent; border: none; outline: none; padding: 0;
@@ -255,15 +309,16 @@
       width: 100%; font-family: var(--font);
     }
     .block-name-input::placeholder { color: var(--text-muted); font-weight: 600; opacity: 1; }
-    .block-card.done .block-name-input { color: var(--accent); }
-    .block-card.done .block-name-input::placeholder { color: var(--accent); opacity: 0.7; }
+    .block-card.done .block-name-input { color: var(--done); }
+    .block-card.done .block-name-input::placeholder { color: var(--done); opacity: 0.7; }
     .block-name  { font-size: 13px; font-weight: 600; color: var(--text); }
-    .block-card.done .block-name { color: var(--accent); }
+    .block-card.done .block-name { color: var(--done); }
     .dw-note-btn {
       background: none; border: none; padding: 4px; margin: 0; cursor: pointer;
       color: var(--text-secondary); flex-shrink: 0; display: flex; align-items: center;
       border-radius: 6px;
     }
+    .dw-actions { display: flex; flex-direction: column; gap: 2px; flex-shrink: 0; }
     .dw-note-btn i     { font-size: 15px; }
     .dw-note-btn:active { background: var(--surface-2); }
     .dw-note-btn.has-note { color: var(--accent); }
@@ -274,34 +329,34 @@
       display: flex; align-items: center; justify-content: center;
       font-size: 10px; color: transparent; flex-shrink: 0; margin-left: auto;
     }
-    .block-card.done .block-dot { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .block-card.done .block-dot { background: var(--done); border-color: var(--done); color: var(--on-done); }
 
-    /* ── SHUTDOWN ────────────────────────────────────────────────── */
-    .shutdown-list { display: flex; flex-direction: column; gap: 10px; }
-    .sd-row {
+    /* ── WIND-DOWN ────────────────────────────────────────────────── */
+    .wind-down-list { display: flex; flex-direction: column; gap: 10px; }
+    .wd-row {
       display: flex; align-items: center; gap: 12px;
       background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
       padding: 14px 16px; cursor: pointer; user-select: none;
       transition: transform 0.12s, background 0.15s, border-color 0.15s;
     }
-    .sd-row:active { transform: scale(0.98); }
-    .sd-row.done   { background: var(--warning-bg); border-color: var(--warning-border); }
-    .sd-icon { font-size: 20px; color: var(--text-secondary); flex-shrink: 0; }
-    .sd-row.done .sd-icon { color: var(--warning); }
-    .sd-text { flex: 1; font-size: 15px; color: var(--text); }
-    .sd-row.done .sd-text { color: var(--warning); }
-    .sd-dot  {
+    .wd-row:active { transform: scale(0.98); }
+    .wd-row.done   { background: var(--done-bg); border-color: var(--done-border); }
+    .wd-icon { font-size: 20px; color: var(--text-secondary); flex-shrink: 0; }
+    .wd-row.done .wd-icon { color: var(--done); }
+    .wd-text { flex: 1; font-size: 15px; color: var(--text); }
+    .wd-row.done .wd-text { color: var(--done); }
+    .wd-dot  {
       --check-size: 20px;
       width: var(--check-size); height: var(--check-size); border-radius: 50%; border: 1.5px solid var(--border-strong);
       display: flex; align-items: center; justify-content: center;
       font-size: 11px; color: transparent; flex-shrink: 0;
     }
-    .sd-row.done .sd-dot { background: var(--warning); border-color: var(--warning); color: #fff; }
+    .wd-row.done .wd-dot { background: var(--done); border-color: var(--done); color: var(--on-done); }
 
     /* Align the CENTERS of every right-aligned done-circle on one vertical
        axis: offset each by half the size difference vs the 20px reference,
        so a 24px circle shifts 2px right and a 16px circle shifts 2px left. */
-    .mit-check, .br-check, .task-check, .block-dot, .sd-dot {
+    .mit-check, .br-check, .task-check, .block-dot, .wd-dot {
       margin-right: calc((var(--check-ref) - var(--check-size)) / 2);
     }
     .help-btn {
@@ -392,8 +447,7 @@
 
     /* ── WATER (drawer) ──────────────────────────────────────────── */
     .drawer-section-title {
-      font-size: 11px; font-weight: 600; color: var(--text-muted);
-      letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 0.75rem;
+      font-size: 15px; font-weight: 600; color: var(--text-secondary); margin-bottom: 0.75rem;
     }
     .water-display  { display: flex; align-items: baseline; gap: 6px; margin-bottom: 1rem; }
     .water-num      { font-size: 36px; font-weight: 700; color: var(--text); }
@@ -462,7 +516,7 @@
       font-size: 14px; font-weight: 600; color: var(--warning);
       cursor: pointer; font-family: var(--font);
     }
-    .mark-done-btn.done { background: var(--warning); border-color: var(--warning); color: #fff; }
+    .mark-done-btn.done { background: var(--done); border-color: var(--done); color: var(--on-done); }
 
     /* ── PLAN DRAWER ───────────────────────────────────────────────── */
     .plan-fields {
@@ -547,8 +601,7 @@
       margin-top: 1rem; margin-bottom: 0.5rem;
     }
     .mood-strip-label {
-      font-size: 11px; font-weight: 600; color: var(--text-muted);
-      letter-spacing: 0.05em; text-transform: uppercase;
+      font-size: 13px; font-weight: 600; color: var(--text-secondary);
       margin-bottom: 6px;
     }
     .mood-dots {
@@ -582,6 +635,20 @@
     .history-mood-dot.rough { background: #e74c3c; }
 
     /* ── SETTINGS (drawer) ────────────────────────────────────────── */
+    .settings-section + .settings-section { margin-top: 12px; }
+    .settings-summary {
+      list-style: none; cursor: pointer; user-select: none;
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      min-height: 44px; border-radius: var(--radius);
+      font-size: 15px; font-weight: 600; color: var(--text-secondary);
+    }
+    .settings-summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .settings-summary::-webkit-details-marker { display: none; }
+    .settings-chevron { font-size: 18px; transition: rotate 0.2s; }
+    .settings-section[open] > .settings-summary { margin-bottom: 8px; }
+    .settings-section[open] .settings-chevron { rotate: 180deg; }
+    .settings-group { display: flex; flex-direction: column; gap: 8px; }
+    .settings-group > .settings-note { margin-top: 0; }
     .settings-row {
       display: flex; align-items: center; gap: 14px;
       background: var(--surface-2); border: 1px solid var(--border);
@@ -590,6 +657,12 @@
     .settings-info { flex: 1; }
     .settings-label { font-size: 15px; font-weight: 600; color: var(--text); }
     .settings-sub  { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+    .settings-note-btn { margin-left: auto; flex-shrink: 0; font: inherit; font-size: 13px; font-weight: 600; color: var(--accent-text); background: var(--accent-bg); border: 1px solid var(--accent-border); border-radius: 8px; padding: 4px 10px; cursor: pointer; }
+    .settings-control { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 13px; color: var(--text-secondary); }
+    .settings-control select, .settings-control input { font: inherit; font-size: 14px; color: var(--text); background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: 8px; padding: 4px 8px; }
+    .prog-swatches, .done-swatches { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+    .prog-swatch, .done-swatch { width: 34px; height: 34px; border-radius: 50%; border: none; padding: 0; cursor: pointer; flex-shrink: 0; }
+    .prog-swatch[aria-pressed="true"], .done-swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--surface-2), 0 0 0 4px var(--text); }
     .settings-note {
       margin-top: 12px; padding: 12px 14px; border-radius: 10px;
       font-size: 13px; line-height: 1.55; display: flex; align-items: flex-start; gap: 8px;
@@ -597,6 +670,12 @@
     .settings-note i { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
     .settings-note.warn { background: var(--warning-bg); border: 1px solid var(--warning-border); color: var(--warning); }
     .settings-note.ok   { background: var(--success-bg); border: 1px solid var(--success-border); color: var(--success); }
+    .settings-note[hidden] { display: none; }
+    .settings-note-btn:disabled { opacity: 0.5; cursor: default; }
+    .streak-habits { display: flex; flex-direction: column; margin-top: 8px; }
+    .settings-check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; color: var(--text); cursor: pointer; }
+    .settings-check input { width: 20px; height: 20px; margin: 0; flex-shrink: 0; accent-color: var(--accent); }
+    .streak-reset { margin: 12px 0 0; }
 
     /* ── TOGGLE SWITCH ────────────────────────────────────────────── */
     .toggle {
@@ -680,6 +759,23 @@
       text-align: center;
     }
     .focus-reset:hover { color: var(--text-secondary); }
+    .focus-pill {
+      display: inline-flex; font: inherit;
+      align-items: center;
+      gap: 6px;
+      margin-top: 8px;
+      padding: 4px 10px;
+      border: 1px solid var(--accent-border);
+      border-radius: 999px;
+      background: var(--accent-bg);
+      color: var(--accent-text);
+      font-size: 13px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+    }
+    .focus-pill[hidden] { display: none; }
+    .focus-pill:active { opacity: 0.85; }
   </style>
 </head>
 <body>
@@ -691,6 +787,10 @@
       <div>
         <div class="date-label" id="date-label"></div>
         <div class="today-label">Today</div>
+        <button class="focus-pill" id="focus-pill" hidden onclick="openDrawer('focus')" aria-label="Focus timer running, open timer">
+          <i class="ti ti-clock" aria-hidden="true"></i>
+          <span class="focus-pill-time">00:00</span>
+        </button>
       </div>
       <div class="icon-row">
         <div class="icon-btn" onclick="openDrawer('focus')" aria-label="Focus tracker">
@@ -710,8 +810,7 @@
 
     <!-- PROGRESS -->
     <div class="progress-wrap">
-      <div class="progress-bar"><div class="progress-fill" id="progress" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="12" style="width:0%"></div></div>
-      <div class="progress-label" id="progress-label">0 of 12 done</div>
+      <div class="progress-bar"><div class="progress-fill" id="progress" role="progressbar" aria-label="Today's progress" aria-valuenow="0" aria-valuemin="0" aria-valuemax="12" aria-valuetext="0 of 12 done" style="width:0%"></div></div>
     </div>
 
     <!-- HABITS -->
@@ -722,7 +821,7 @@
           <i class="ti ti-flame"></i> <span id="streak-count">0</span>
         </span>
       </div>
-      <div class="habits">
+      <div class="habits" id="habits">
         <div class="habit-card" id="hab-sleep" onclick="toggleNested('habits','sleep')">
           <i class="ti ti-moon habit-icon"></i>
           <div class="habit-name">Sleep</div>
@@ -735,11 +834,10 @@
           <div class="habit-sub">move</div>
           <div class="check-circle">✓</div>
         </div>
-        <div class="habit-card" id="hab-water" onclick="toggleNested('habits','water')">
-          <i class="ti ti-droplet habit-icon"></i>
-          <div class="habit-name">Water</div>
-          <div class="habit-sub">2–3 L</div>
-          <div class="check-circle">✓</div>
+        <!-- custom habit cards are inserted before #hab-add by renderCustomHabits() -->
+        <div class="habit-card habit-add" id="hab-add">
+          <button class="habit-add-btn" id="hab-add-btn" onclick="startAddHabit()" aria-label="Add a habit"><i class="ti ti-plus"></i></button>
+          <input class="habit-add-input" id="hab-add-input" type="text" maxlength="30" aria-label="Habit name" autofocus hidden onkeydown="habitAddKey(event)" onblur="commitAddHabit()">
         </div>
       </div>
     </div>
@@ -788,9 +886,14 @@
                 oninput="save()" onclick="event.stopPropagation()" />
               <div class="block-sub">morning</div>
             </div>
-            <button class="dw-note-btn" id="dw-note-btn-1" onclick="openDrawer('dw-notes', event, 1)" aria-label="Block 1 details">
-              <i class="ti ti-align-left"></i>
-            </button>
+            <div class="dw-actions">
+              <button class="dw-note-btn" id="dw-note-btn-1" onclick="openDrawer('dw-notes', event, 1)" aria-label="Block 1 details">
+                <i class="ti ti-align-left"></i>
+              </button>
+              <button class="dw-note-btn dw-start-btn" id="dw-start-1" onclick="startFocusFromBlock(event)" aria-label="Start focus timer for Block 1">
+                <i class="ti ti-player-play"></i>
+              </button>
+            </div>
             <div class="block-dot">✓</div>
           </div>
           <div class="block-card" id="dw-2" onclick="toggleNested('dw',2)">
@@ -800,40 +903,45 @@
                 oninput="save()" onclick="event.stopPropagation()" />
               <div class="block-sub">afternoon</div>
             </div>
-            <button class="dw-note-btn" id="dw-note-btn-2" onclick="openDrawer('dw-notes', event, 2)" aria-label="Block 2 details">
-              <i class="ti ti-align-left"></i>
-            </button>
+            <div class="dw-actions">
+              <button class="dw-note-btn" id="dw-note-btn-2" onclick="openDrawer('dw-notes', event, 2)" aria-label="Block 2 details">
+                <i class="ti ti-align-left"></i>
+              </button>
+              <button class="dw-note-btn dw-start-btn" id="dw-start-2" onclick="startFocusFromBlock(event)" aria-label="Start focus timer for Block 2">
+                <i class="ti ti-player-play"></i>
+              </button>
+            </div>
             <div class="block-dot">✓</div>
           </div>
         </div>
       </details>
     </div>
 
-    <!-- SHUTDOWN -->
+    <!-- WIND-DOWN -->
     <div class="section">
-      <div class="section-title">Shutdown ritual</div>
-      <div class="shutdown-list">
-        <div class="sd-row" id="sd-env" onclick="toggleNested('sd','env')">
-          <i class="ti ti-plant sd-icon"></i>
-          <div class="sd-text">Environment reset</div>
+      <div class="section-title">Wind-down</div>
+      <div class="wind-down-list">
+        <div class="wd-row" id="wd-env" onclick="toggleNested('windDown','env')">
+          <i class="ti ti-plant wd-icon"></i>
+          <div class="wd-text">Environment reset</div>
           <button class="help-btn" onclick="openHelp('env',event)" aria-label="What is environment reset?">?</button>
-          <div class="sd-dot">✓</div>
+          <div class="wd-dot">✓</div>
         </div>
-        <div class="sd-row" id="sd-brain" onclick="toggleNested('sd','brain')">
-          <i class="ti ti-brain sd-icon"></i>
-          <div class="sd-text">Brain reset</div>
+        <div class="wd-row" id="wd-brain" onclick="toggleNested('windDown','brain')">
+          <i class="ti ti-brain wd-icon"></i>
+          <div class="wd-text">Brain reset</div>
           <button class="journal-btn" onclick="openDrawer('brain-reset',event)" aria-label="Open brain reset journal">
             <i class="ti ti-notebook"></i> Journal
           </button>
-          <div class="sd-dot">✓</div>
+          <div class="wd-dot">✓</div>
         </div>
-        <div class="sd-row" id="sd-plan" onclick="togglePlanDone(event)">
-          <i class="ti ti-calendar-check sd-icon"></i>
-          <div class="sd-text">Tomorrow planned</div>
+        <div class="wd-row" id="wd-plan" onclick="togglePlanDone(event)">
+          <i class="ti ti-calendar-check wd-icon"></i>
+          <div class="wd-text">Tomorrow planned</div>
           <button class="journal-btn" onclick="openDrawer('plan',event)" aria-label="Edit tomorrow's plan">
             <i class="ti ti-edit"></i> Plan
           </button>
-          <div class="sd-dot">✓</div>
+          <div class="wd-dot">✓</div>
         </div>
       </div>
     </div>
@@ -873,10 +981,103 @@
 function getToday() { return new Date().toDateString(); }
 const KEY   = 'adhd_dashboard_v1';
 
+/* Reminder settings (user-adjustable in Settings) */
+const WATER_INTERVAL_OPTIONS = [30, 45, 60, 90, 120];
+const DEFAULT_WATER_INTERVAL = 90;
+const DEFAULT_WIND_DOWN_TIME = '21:00';
+const WATER_START_HOUR = 9;
+// Validated settings: anything missing or malformed falls back to the defaults.
+function getReminderSettings(s = getState()) {
+  const intervalMin = WATER_INTERVAL_OPTIONS.includes(s.waterIntervalMin) ? s.waterIntervalMin : DEFAULT_WATER_INTERVAL;
+  const windDownTime = /^([01]\d|2[0-3]):[0-5]\d$/.test(s.windDownTime) ? s.windDownTime : DEFAULT_WIND_DOWN_TIME;
+  const [windDownH, windDownM] = windDownTime.split(':').map(Number);
+  return { intervalMin, windDownTime, windDownH, windDownM };
+}
+// Water quick-add amount (Settings → Water quick-add): integer 50–1000 ml, else the default.
+const DEFAULT_WATER_QUICK_ML = 250;
+function getWaterQuickMl(s = getState()) {
+  return Number.isInteger(s.waterQuickMl) && s.waterQuickMl >= 50 && s.waterQuickMl <= 1000 ? s.waterQuickMl : DEFAULT_WATER_QUICK_ML;
+}
+// Habit cards: Sleep and Exercise are fixed (2 cards); the rest are user habits (s.customHabits).
+const MAX_HABIT_CARDS = 3;
+const CUSTOM_HABIT_NAME_MAX = 30;
+// Drops invalid entries and caps the list. Ids are "c" + digits, so they can never clash with sleep/exercise/water.
+function getCustomHabits(s = getState()) {
+  const list = Array.isArray(s.customHabits) ? s.customHabits : [];
+  return list
+    .filter(h => h && typeof h === 'object' && typeof h.id === 'string' && /^c\d+$/.test(h.id)
+      && typeof h.name === 'string' && h.name.trim() && h.name.trim().length <= CUSTOM_HABIT_NAME_MAX)
+    .map(h => ({ id: h.id, name: h.name.trim() }))
+    .slice(0, MAX_HABIT_CARDS - 2);
+}
+// Habit streak: the habits that must all be done for the streak to grow. null = default; else the user's picks.
+const DEFAULT_STREAK_HABITS = ['sleep', 'exercise', 'water'];
+function getStreakHabits(s = getState()) {
+  if (!Array.isArray(s.streakHabits)) return [...DEFAULT_STREAK_HABITS];
+  const known = new Set([...DEFAULT_STREAK_HABITS, ...getCustomHabits(s).map(h => h.id)]);
+  return [...new Set(s.streakHabits)].filter(k => known.has(k));
+}
+// Progress bar colour (Settings → Progress bar colour): a key from PROGRESS_COLORS, else accent.
+const PROGRESS_COLORS = {
+  accent:  { name: 'Blue',   token: '--accent' },
+  success: { name: 'Green',  token: '--success' },
+  warning: { name: 'Amber',  token: '--warning' },
+  purple:  { name: 'Purple', token: '--prog-purple' },
+  coral:   { name: 'Coral',  token: '--prog-coral' },
+  teal:    { name: 'Teal',   token: '--prog-teal' },
+};
+function getProgressColor(s = getState()) {
+  return Object.prototype.hasOwnProperty.call(PROGRESS_COLORS, s.progressColor) ? s.progressColor : 'accent';
+}
+// Done colour (Settings → Appearance): one colour for every completed state. Applied as data-done on <html>; CSS does the rest.
+const DONE_COLORS = {
+  green:  { name: 'Green',  token: '--success' },
+  blue:   { name: 'Blue',   token: '--accent' },
+  amber:  { name: 'Amber',  token: '--warning' },
+  purple: { name: 'Purple', token: '--prog-purple' },
+  coral:  { name: 'Coral',  token: '--prog-coral' },
+  teal:   { name: 'Teal',   token: '--prog-teal' },
+};
+function getDoneColor(s = getState()) {
+  return Object.prototype.hasOwnProperty.call(DONE_COLORS, s.doneColor) ? s.doneColor : 'green';
+}
+// Water slots for one day's window, as minutes after midnight of the window's start day.
+// A wind-down at or before 09:00 (00:00–09:00) means "after midnight": the window ends
+// on the NEXT day, so its end is shifted by 1440 and slots can reach 1440+ (e.g. 1440 = 00:00).
+function waterDailyTimes(intervalMin, windDownTime) {
+  const r = getReminderSettings({ waterIntervalMin: intervalMin, windDownTime });
+  let windowEnd = r.windDownH * 60 + r.windDownM;
+  if (windowEnd <= WATER_START_HOUR * 60) windowEnd += 1440;
+  const times = [];
+  for (let t = WATER_START_HOUR * 60; t < windowEnd; t += r.intervalMin) times.push(t);
+  return times;
+}
+// formatClock: "21:00" → "9pm", "20:30" → "8:30pm", "09:00" → "9am"
+function formatClock(hhmm) {
+  const [h, m] = hhmm.split(':').map(Number);
+  return (h % 12 || 12) + (m ? ':' + String(m).padStart(2, '0') : '') + (h < 12 ? 'am' : 'pm');
+}
+// Same format for a Date, e.g. 00:30 → "12:30am" (toLocaleTimeString gave "0:30" in some locales).
+function formatDateClock(d) {
+  return formatClock(String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'));
+}
+
+// Legacy migration: the wind-down ritual used to be stored as "shutdown" keys.
+// Copies old → new only where the new key is missing, then drops the old keys.
+function migrateLegacyWindDownKeys(s) {
+  const map = { sd: 'windDown', shutdownReminderEnabled: 'windDownReminderEnabled', shutdownReminderNext: 'windDownReminderNext' };
+  Object.keys(map).forEach(oldKey => {
+    if (!(oldKey in s)) return;
+    if (!(map[oldKey] in s)) s[map[oldKey]] = s[oldKey];
+    delete s[oldKey];
+  });
+  return s;
+}
+
 function getState() {
   try {
     const today = getToday();
-    const s = JSON.parse(localStorage.getItem(KEY) || '{}');
+    const s = migrateLegacyWindDownKeys(JSON.parse(localStorage.getItem(KEY) || '{}'));
     if (s.date !== today || s.taskDone === undefined) {
       // new day, OR a stale pre-update schema from earlier today (missing
       // taskDone means it predates the Ball Roller/MIT/tasks rewrite) —
@@ -890,7 +1091,7 @@ function getState() {
         carryTasks[n] = wasDone ? '' : ((s.tasks && s.tasks[n]) || '');
         carryTaskDone[n] = false;
       });
-      // ── Shutdown plan pipeline ──
+      // ── Wind-down plan pipeline ──
       const planTasks = s.planTasks || {};
       const unfinished = {};
       unfinished.mit = (!s.mitDone && s.mit && s.mit.trim()) ? s.mit.trim() : null;
@@ -927,18 +1128,20 @@ function getState() {
       if (s.date && s.date !== today) {
         const y = new Date(); y.setDate(y.getDate() - 1);
         const noGap = s.date === y.toDateString();
-        const allHabitsDone = !!(s.habits && s.habits.sleep && s.habits.exercise && s.habits.water);
+        const streakKeys = getStreakHabits(s);
+        const allHabitsDone = streakKeys.length > 0 && streakKeys.every(k => !!(s.habits && s.habits[k]));
         habitStreak = (noGap && allHabitsDone) ? habitStreak + 1 : 0;
       }
-      return { date: today, habits:{}, br:'', brDone:false, mit: carryMit, mitDone:false, tasks: carryTasks, taskDone: carryTaskDone, dw:{}, dwLabel:{}, dwNotes:{}, sd:{}, planDone: false, planTasks: s.planTasks || { mit: "", t2: "", t3: "" }, water:0, notes: s.notes || '', brPrompts: s.brPrompts || {}, brPromptDate: s.brPromptDate || s.date || today, habitStreak, dwCollapsed: s.dwCollapsed, notificationsEnabled: s.notificationsEnabled || false, waterReminderEnabled: s.waterReminderEnabled || false, waterReminderNext: null, shutdownReminderEnabled: s.shutdownReminderEnabled || false, shutdownReminderNext: null, focus: undefined };
+      return { date: today, habits:{}, br:'', brDone:false, mit: carryMit, mitDone:false, tasks: carryTasks, taskDone: carryTaskDone, dw:{}, dwLabel:{}, dwNotes:{}, windDown: {}, planDone: false, planTasks: s.planTasks || { mit: "", t2: "", t3: "" }, water:0, notes: s.notes || '', brPrompts: s.brPrompts || {}, brPromptDate: s.brPromptDate || s.date || today, habitStreak, dwCollapsed: s.dwCollapsed, waterReminderEnabled: s.waterReminderEnabled || false, waterReminderNext: null, windDownReminderEnabled: s.windDownReminderEnabled || false, windDownReminderNext: null, waterIntervalMin: getReminderSettings(s).intervalMin, windDownTime: getReminderSettings(s).windDownTime, waterQuickMl: getWaterQuickMl(s), customHabits: getCustomHabits(s), streakHabits: s.streakHabits || null, progressColor: getProgressColor(s), doneColor: getDoneColor(s), focus: s.focus };
     }
-    // Schema migration — sd.plan → planTasks / planDone
+    // Schema migration — planTasks / planDone defaults
     if (!s.planTasks) {
       s.planTasks = { mit: "", t2: "", t3: "" };
     }
     if (s.planDone === undefined) {
       s.planDone = false;
     }
+    if (!Array.isArray(s.customHabits)) s.customHabits = [];
     // brain reset prompts expire at midnight — if the write date isn't today,
     // archive and clear them
     if (s.brPromptDate && s.brPromptDate !== today) {
@@ -949,10 +1152,14 @@ function getState() {
     return s;
   } catch {
     const today = getToday();
-    return { date: today, habits:{}, br:'', brDone:false, mit:'', mitDone:false, tasks:{}, taskDone:{}, dw:{}, dwLabel:{}, dwNotes:{}, sd:{}, planDone: false, planTasks: { mit: "", t2: "", t3: "" }, water:0, notes:'', brPrompts:{}, brPromptDate: today, habitStreak: 0, dwCollapsed: undefined, notificationsEnabled: false, waterReminderEnabled: false, waterReminderNext: null, shutdownReminderEnabled: false, shutdownReminderNext: null, focus: undefined };
+    return { date: today, habits:{}, br:'', brDone:false, mit:'', mitDone:false, tasks:{}, taskDone:{}, dw:{}, dwLabel:{}, dwNotes:{}, windDown: {}, planDone: false, planTasks: { mit: "", t2: "", t3: "" }, water:0, notes:'', brPrompts:{}, brPromptDate: today, habitStreak: 0, dwCollapsed: undefined, waterReminderEnabled: false, waterReminderNext: null, windDownReminderEnabled: false, windDownReminderNext: null, waterIntervalMin: DEFAULT_WATER_INTERVAL, windDownTime: DEFAULT_WIND_DOWN_TIME, waterQuickMl: DEFAULT_WATER_QUICK_ML, customHabits: [], streakHabits: null, progressColor: 'accent', doneColor: 'green', focus: undefined };
   }
 }
-function persist(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* storage full or unavailable — UI stays in sync for this session */ } }
+function persist(s) {
+  const value = JSON.stringify(s);
+  try { localStorage.setItem(KEY, value); } catch { /* storage full or unavailable — UI stays in sync for this session */ }
+  backupToNative(KEY, value);
+}
 
 /* ── BRAIN RESET JOURNAL LOG ───────────────────────────────────── */
 // Separate key on purpose: the daily state object is rebuilt from scratch
@@ -967,7 +1174,41 @@ function getBrLog() {
     return { entries: [], lastExport: null };
   }
 }
-function persistBrLog(log) { try { localStorage.setItem(BRLOG_KEY, JSON.stringify(log)); } catch { /* storage full or unavailable */ } }
+function persistBrLog(log) {
+  const value = JSON.stringify(log);
+  try { localStorage.setItem(BRLOG_KEY, value); } catch { /* storage full or unavailable */ }
+  backupToNative(BRLOG_KEY, value);
+}
+
+/* ── NATIVE STORAGE BACKUP ── (Android: mirror both keys to Capacitor Preferences) */
+let _nativeRestore = null; // while a restore is pending, backups pause so a fresh empty state can't overwrite the saved copy
+function backupToNative(key, value) {
+  if (!isNative()) return;
+  if (_nativeRestore) return;
+  try { Promise.resolve(window.Capacitor.Plugins.Preferences.set({ key, value })).catch(() => {}); } catch {}
+}
+// Restores both keys only when localStorage has neither (e.g. WebView storage was wiped). True if anything came back.
+async function restoreFromNativeBackup() {
+  if (!isNative() || localStorage.getItem(KEY) !== null || localStorage.getItem(BRLOG_KEY) !== null) return false;
+  _nativeRestore = (async () => {
+    const P = window.Capacitor.Plugins.Preferences;
+    const backups = {};
+    let restored = false;
+    for (const key of [KEY, BRLOG_KEY]) {
+      const { value } = await P.get({ key });
+      backups[key] = value;
+      // Only fill a key still empty: anything the user wrote while we waited is kept.
+      if (value != null && localStorage.getItem(key) === null) { localStorage.setItem(key, value); restored = true; }
+    }
+    // Writes made during the restore were not mirrored (backups pause), so mirror them now.
+    for (const key of [KEY, BRLOG_KEY]) {
+      const cur = localStorage.getItem(key);
+      if (cur !== null && cur !== backups[key]) { try { await P.set({ key, value: cur }); } catch { /* backup is best-effort */ } }
+    }
+    return restored;
+  })();
+  try { return await _nativeRestore; } catch { return false; } finally { _nativeRestore = null; }
+}
 function escapeHtml(str) {
   return String(str ?? '').replace(/[&<>"']/g, c =>
     ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
@@ -1004,7 +1245,7 @@ function archiveBrPrompts(prompts, date) {
 }
 
 /* ── TOGGLES ───────────────────────────────────────────────────── */
-function toggleNested(obj, key) { const s=getState(); s[obj][key]=!s[obj][key]; persist(s); render(s); if (s[obj][key]) pulseCheck(document.querySelector({habits:'#hab-'+key+' .check-circle',taskDone:'#t'+key+'c',dw:'#dw-'+key+' .block-dot',sd:'#sd-'+key+' .sd-dot'}[obj])); }
+function toggleNested(obj, key) { const s=getState(); s[obj][key]=!s[obj][key]; persist(s); render(s); if (s[obj][key]) pulseCheck(document.querySelector({habits:'#hab-'+key+' .check-circle',taskDone:'#t'+key+'c',dw:'#dw-'+key+' .block-dot',windDown:'#wd-'+key+' .wd-dot'}[obj])); }
 function toggleFlat(key)        { const s=getState(); s[key]=!s[key];           persist(s); render(s); if (s[key]) pulseCheck(document.querySelector({brDone:'#br-check',mitDone:'#mit-check'}[key])); }
 function pulseCheck(el) { if (!el) return; el.classList.remove('just-done'); void el.offsetWidth; el.classList.add('just-done'); }
 function setDrawerBody(html) { document.getElementById('drawer-body').innerHTML = html; }
@@ -1118,10 +1359,10 @@ function flushBrPrompts() {
 }
 function markBrainResetDone() {
   const s = getState();
-  s.sd.brain = !s.sd.brain;
+  s.windDown.brain = !s.windDown.brain;
   persist(s); render(s);
   const btn = document.getElementById('br-done-btn');
-  if (btn) btn.className = 'mark-done-btn' + (s.sd.brain ? ' done' : '');
+  if (btn) btn.className = 'mark-done-btn' + (s.windDown.brain ? ' done' : '');
   closeDrawer();
 }
 function setMood(value) {
@@ -1201,19 +1442,23 @@ function formatLastExport(dateStr) {
 function resetDay() {
   if (!confirm('Reset today? Your notes will be kept.')) return;
   const s = getState();
-  persist({ date: getToday(), habits:{}, br:'', brDone:false, mit:'', mitDone:false, tasks:{}, taskDone:{}, dw:{}, dwLabel:{}, dwNotes:{}, sd:{}, planDone: false, planTasks: { mit: "", t2: "", t3: "" }, water:0, notes: s.notes || '', brPrompts: s.brPrompts || {}, brPromptDate: s.brPromptDate || getToday(), habitStreak: s.habitStreak || 0, notificationsEnabled: s.notificationsEnabled || false, waterReminderEnabled: s.waterReminderEnabled || false, waterReminderNext: null, shutdownReminderEnabled: s.shutdownReminderEnabled || false, shutdownReminderNext: null });
+  persist({ date: getToday(), habits:{}, br:'', brDone:false, mit:'', mitDone:false, tasks:{}, taskDone:{}, dw:{}, dwLabel:{}, dwNotes:{}, windDown: {}, planDone: false, planTasks: { mit: "", t2: "", t3: "" }, water:0, notes: s.notes || '', brPrompts: s.brPrompts || {}, brPromptDate: s.brPromptDate || getToday(), habitStreak: s.habitStreak || 0, waterReminderEnabled: s.waterReminderEnabled || false, waterReminderNext: null, windDownReminderEnabled: s.windDownReminderEnabled || false, windDownReminderNext: null, waterIntervalMin: getReminderSettings(s).intervalMin, windDownTime: getReminderSettings(s).windDownTime, waterQuickMl: getWaterQuickMl(s), customHabits: getCustomHabits(s), streakHabits: s.streakHabits || null, progressColor: getProgressColor(s), doneColor: getDoneColor(s), focus: s.focus });
   render(getState());
   ['br-input','mit','t2','t3','dw-name-1','dw-name-2'].forEach(id => { document.getElementById(id).value = ''; });
   syncWaterSchedule();
-  syncShutdownSchedule();
+  syncWindDownSchedule();
+  const f = s.focus;
+  if (f && f.status === 'running') reminders.scheduleFocusDone(f.endTime); else reminders.cancelFocusDone();
 }
 
 /* ── RENDER ────────────────────────────────────────────────────── */
 function render(s) {
+  document.documentElement.dataset.done = getDoneColor(s);
   // habits
-  ['sleep','exercise','water'].forEach(h =>
+  ['sleep','exercise'].forEach(h =>
     document.getElementById('hab-'+h).classList.toggle('done', !!s.habits[h])
   );
+  renderCustomHabits(s);
   document.getElementById('streak-count').textContent = s.habitStreak || 0;
   document.getElementById('streak-badge').classList.toggle('zero', !(s.habitStreak > 0));
   // ball roller
@@ -1245,28 +1490,105 @@ function render(s) {
     if (s.dwLabel && s.dwLabel[n] && !nameEl.value) nameEl.value = s.dwLabel[n];
     const hasNote = !!(s.dwNotes && s.dwNotes[n] && s.dwNotes[n].trim());
     document.getElementById('dw-note-btn-'+n).classList.toggle('has-note', hasNote);
+    document.getElementById('dw-start-'+n).setAttribute('aria-label', 'Start focus timer for ' + ((s.dwLabel && s.dwLabel[n]) || ('Block ' + n)));
   });
-  // shutdown — env, brain, plan
+  // wind-down — env, brain, plan
   ['env','brain'].forEach(k =>
-    document.getElementById('sd-'+k).classList.toggle('done', !!s.sd[k])
+    document.getElementById('wd-'+k).classList.toggle('done', !!s.windDown[k])
   );
-  document.getElementById('sd-plan').classList.toggle('done', !!s.planDone);
+  document.getElementById('wd-plan').classList.toggle('done', !!s.planDone);
+  updateFocusPill(s.focus);
   updateProgress(s);
 }
 
+// Custom habit cards sit before the "+" card; the "+" card hides once the cap is reached.
+function renderCustomHabits(s) {
+  const grid = document.getElementById('habits');
+  const addCard = document.getElementById('hab-add');
+  const list = getCustomHabits(s);
+  grid.querySelectorAll('.habit-custom').forEach(el => el.remove());
+  list.forEach(h => {
+    const card = document.createElement('div');
+    card.className = 'habit-card habit-custom' + (s.habits[h.id] ? ' done' : '');
+    card.id = 'hab-' + h.id;
+    const icon = document.createElement('i');
+    icon.className = 'ti ti-star habit-icon';
+    const name = document.createElement('div');
+    name.className = 'habit-name';
+    name.textContent = h.name;
+    const sub = document.createElement('div'); // blank sub line keeps the name level with Sleep and Exercise
+    sub.className = 'habit-sub'; sub.setAttribute('aria-hidden', 'true'); sub.textContent = ' ';
+    const check = document.createElement('div');
+    check.className = 'check-circle';
+    check.textContent = '✓';
+    const remove = document.createElement('button');
+    remove.className = 'habit-remove';
+    remove.setAttribute('aria-label', 'Remove habit ' + h.name);
+    remove.innerHTML = '<i class="ti ti-x"></i>';
+    remove.addEventListener('click', e => { e.stopPropagation(); removeCustomHabit(h.id); });
+    card.addEventListener('click', () => toggleNested('habits', h.id));
+    card.append(icon, name, sub, check, remove);
+    grid.insertBefore(card, addCard);
+  });
+  addCard.hidden = list.length + 2 >= MAX_HABIT_CARDS;
+}
+function startAddHabit() {
+  const input = document.getElementById('hab-add-input');
+  document.getElementById('hab-add-btn').hidden = true;
+  input.value = '';
+  input.hidden = false;
+  input.focus();
+}
+// Escape, a commit and blur all end here. Hiding the input can fire blur again, which the hidden check ignores.
+function cancelAddHabit() {
+  const input = document.getElementById('hab-add-input');
+  if (input.hidden) return;
+  input.value = '';
+  input.hidden = true;
+  document.getElementById('hab-add-btn').hidden = false;
+}
+function habitAddKey(e) {
+  if (e.key === 'Enter') commitAddHabit();
+  else if (e.key === 'Escape') cancelAddHabit();
+}
+function commitAddHabit() {
+  const input = document.getElementById('hab-add-input');
+  if (input.hidden) return;
+  const name = input.value.trim().slice(0, CUSTOM_HABIT_NAME_MAX);
+  cancelAddHabit();
+  if (!name) return;
+  const s = getState();
+  const list = getCustomHabits(s);
+  if (list.length >= MAX_HABIT_CARDS - 2) return;
+  s.customHabits = [...list, { id: 'c' + Date.now(), name }];
+  persist(s); render(s);
+}
+function removeCustomHabit(id) {
+  const s = getState();
+  const h = getCustomHabits(s).find(x => x.id === id);
+  if (!h || !confirm('Remove "' + h.name + '"?')) return;
+  s.customHabits = getCustomHabits(s).filter(x => x.id !== id);
+  if (Array.isArray(s.streakHabits)) s.streakHabits = s.streakHabits.filter(k => k !== id);
+  delete s.habits[id];
+  persist(s); render(s);
+}
+
 function updateProgress(s) {
+  const customs = getCustomHabits(s).map(h => s.habits[h.id]);
   const checks = [
-    s.habits.sleep, s.habits.exercise, s.habits.water,
+    s.habits.sleep, s.habits.exercise, s.habits.water, ...customs,
     s.brDone, s.mitDone, s.taskDone[2], s.taskDone[3],
     s.dw[1], s.dw[2],
-    s.sd.env, s.sd.brain, s.planDone,
+    s.windDown.env, s.windDown.brain, s.planDone,
   ];
   const done  = checks.filter(Boolean).length;
   const total = checks.length;
   const progEl = document.getElementById('progress');
   progEl.style.width = Math.round(done / total * 100) + '%';
+  progEl.style.background = 'var(' + PROGRESS_COLORS[getProgressColor(s)].token + ')';
+  progEl.setAttribute('aria-valuemax', total);
   progEl.setAttribute('aria-valuenow', done);
-  document.getElementById('progress-label').textContent = done + ' of ' + total + ' done';
+  progEl.setAttribute('aria-valuetext', done + ' of ' + total + ' done');
 }
 
 /* ── DRAWER ────────────────────────────────────────────────────── */
@@ -1317,7 +1639,7 @@ function buildMoodStrip() {
     days.push(d);
   }
 
-  const DAY_LABELS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+  const DAY_LABELS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
   const dots = days.map(d => {
     const dateStr = d.toDateString();
     const mood = moodMap[dateStr];
@@ -1337,7 +1659,7 @@ function buildMoodStrip() {
 }
 function buildBrainReset() {
   const s = getState();
-  const done = !!s.sd.brain;
+  const done = !!s.windDown.brain;
   const rows = BRAIN_PROMPTS.map(p => `
     <div class="prompt-block">
       <div class="prompt-label"><i class="ti ${p.icon}"></i> ${p.label}</div>
@@ -1392,15 +1714,14 @@ function openDrawer(type, e, param) {
     document.getElementById('drawer-title').textContent = 'Focus timer';
     document.getElementById('drawer-icon').className    = 'ti ti-clock';
     setDrawerBody(buildFocus());
-    // Restart tick interval if timer was running when drawer was closed
+    // Ticking is independent of the drawer; this only guarantees a live tick.
     const f = getState().focus;
-    if (f && f.status === 'running' && !_focusInterval) {
-      _focusInterval = setInterval(tickFocus, 500);
-    }
+    if (f && f.status === 'running') startFocusTick();
   } else if (type === 'settings') {
     document.getElementById('drawer-title').textContent = 'Settings';
     document.getElementById('drawer-icon').className    = 'ti ti-settings';
     setDrawerBody(buildSettings());
+    if (isNative()) refreshNativePermission().then(refreshSettingsIfOpen);
   } else {
     document.getElementById('drawer-title').textContent = 'Brain dump';
     document.getElementById('drawer-icon').className    = 'ti ti-notes';
@@ -1410,8 +1731,6 @@ function openDrawer(type, e, param) {
   document.getElementById('drawer').classList.add('open');
 }
 function closeDrawer() {
-  // Stop focus timer interval if running
-  if (_focusInterval) { clearInterval(_focusInterval); _focusInterval = null; }
   // Flush any pending text saves before closing the drawer.
   saveNotes.clear(); saveNotesNow();
   saveBrPrompt.clear();   flushBrPrompts();
@@ -1440,6 +1759,7 @@ function buildWater() {
   const pct = Math.min(100, Math.round(ml / 2000 * 100));
   const disp = ml >= 1000 ? (ml / 1000).toFixed(1) + 'L' : ml + 'ml';
   const full = ml >= 2000;
+  const quickMl = getWaterQuickMl(s);
   return `
     <div class="drawer-section-title">Today\'s intake</div>
     <div class="water-display">
@@ -1448,8 +1768,8 @@ function buildWater() {
     </div>
     <div class="water-prog"><div class="water-prog-fill" id="w-bar" style="width:${pct}%"></div></div>
     <div class="water-quick">
-      <button class="quick-add-btn${full?' full':''}" id="w-quick-btn" onclick="quickAddWater(250)" ${full?'disabled':''}>
-        <i class="ti ti-glass-full"></i> +250ml
+      <button class="quick-add-btn${full?' full':''}" id="w-quick-btn" onclick="quickAddWater(getWaterQuickMl())" ${full?'disabled':''}>
+        <i class="ti ti-glass-full"></i> <span id="w-quick-label">+${quickMl}ml</span>
       </button>
     </div>
     <div class="water-actions">
@@ -1464,6 +1784,70 @@ function quickAddWater(ml) {
   s.water = Math.min(2000, (s.water || 0) + ml);
   s.habits.water = (s.water >= 2000);
   persist(s); render(s); refreshWater(s);
+}
+// Settings input: valid integers 50–1000 are stored; anything else is ignored and the input is reset in place.
+// No Settings body rebuild here: it would replace the element under the finger on the next tap.
+function setWaterQuickMl(raw) {
+  const v = Number(raw);
+  const inp = document.getElementById('water-quick-input');
+  if (Number.isInteger(v) && v >= 50 && v <= 1000) {
+    const s = getState();
+    s.waterQuickMl = v;
+    persist(s); render(s); refreshWater(s);
+  }
+  if (inp) inp.value = getWaterQuickMl(getState());
+}
+function setProgressColor(key) {
+  if (!Object.prototype.hasOwnProperty.call(PROGRESS_COLORS, key)) return;
+  const s = getState();
+  s.progressColor = key;
+  persist(s); render(s);
+  document.querySelectorAll('.prog-swatch').forEach(b =>
+    b.setAttribute('aria-pressed', String(b.dataset.progressColor === key)));
+}
+function setDoneColor(key) {
+  if (!Object.prototype.hasOwnProperty.call(DONE_COLORS, key)) return;
+  const s = getState();
+  s.doneColor = key;
+  persist(s); render(s);
+  document.querySelectorAll('.done-swatch').forEach(b =>
+    b.setAttribute('aria-pressed', String(b.dataset.doneColor === key)));
+}
+// Habit streak (Settings). Checkboxes and Reset update in place: no Settings rebuild, so a tap is never lost.
+function sameAsDefaultStreak(list) {
+  return list.length === DEFAULT_STREAK_HABITS.length && DEFAULT_STREAK_HABITS.every(k => list.includes(k));
+}
+function streakHabitOptions(s = getState()) {
+  return [
+    { id: 'sleep', label: 'Sleep' },
+    { id: 'exercise', label: 'Exercise' },
+    { id: 'water', label: 'Water (ticks itself at 2L)' },
+    ...getCustomHabits(s).map(h => ({ id: h.id, label: h.name })),
+  ];
+}
+function setStreakHabit(input) {
+  const s = getState();
+  const picked = new Set(getStreakHabits(s));
+  if (input.checked) picked.add(input.value);
+  else picked.delete(input.value);
+  const next = streakHabitOptions(s).map(o => o.id).filter(id => picked.has(id));
+  s.streakHabits = sameAsDefaultStreak(next) ? null : next;
+  persist(s);
+  updateStreakSettings(s);
+}
+function resetStreakHabits() {
+  const s = getState();
+  s.streakHabits = null;
+  persist(s);
+  document.querySelectorAll('[data-streak-habit]').forEach(b => { b.checked = DEFAULT_STREAK_HABITS.includes(b.value); });
+  updateStreakSettings(s);
+}
+function updateStreakSettings(s = getState()) {
+  const list = getStreakHabits(s);
+  const reset = document.getElementById('streak-reset-btn');
+  if (reset) reset.disabled = sameAsDefaultStreak(list);
+  const empty = document.getElementById('streak-empty-note');
+  if (empty) empty.hidden = list.length > 0;
 }
 function addWater() {
   const inp = document.getElementById('w-in');
@@ -1482,12 +1866,32 @@ function refreshWater(s) {
   const numEl  = document.getElementById('w-num');
   const barEl  = document.getElementById('w-bar');
   const btnEl  = document.getElementById('w-quick-btn');
+  const labelEl = document.getElementById('w-quick-label');
+  if (labelEl) labelEl.textContent = '+' + getWaterQuickMl(s) + 'ml';
   if (numEl)  numEl.textContent  = disp;
   if (barEl)  barEl.style.width  = pct + '%';
   if (btnEl) {
     btnEl.className = 'quick-add-btn' + (full ? ' full' : '');
     btnEl.disabled  = full;
   }
+}
+
+// MM:SS countdown text, shared by the focus drawer, the top-bar pill and the tick.
+function formatFocusTime(ms) {
+  const min = Math.floor(ms / 60000);
+  const sec = Math.floor((ms % 60000) / 1000);
+  return String(min).padStart(2, '0') + ':' + String(sec).padStart(2, '0');
+}
+
+// Top-bar pill: shown only while a session is running. Hidden for idle, paused, done or no state.
+function updateFocusPill(f) {
+  const pill = document.getElementById('focus-pill');
+  if (!pill) return;
+  const running = !!f && f.status === 'running';
+  pill.hidden = !running;
+  if (!running) return;
+  const mmss = formatFocusTime(Math.max(0, f.endTime - Date.now()));
+  pill.querySelector('.focus-pill-time').textContent = mmss;
 }
 
 function buildFocus() {
@@ -1511,18 +1915,12 @@ function buildFocus() {
             </button>`;
   }).join('');
 
-  let displayMin = f.preset;
-  let displaySec = 0;
-  if (f.status === 'running') {
-    const remaining = Math.max(0, f.endTime - Date.now());
-    displayMin = Math.floor(remaining / 60000);
-    displaySec = Math.floor((remaining % 60000) / 1000);
-  } else if (f.status === 'paused' && f.remaining !== null) {
-    displayMin = Math.floor(f.remaining / 60000);
-    displaySec = Math.floor((f.remaining % 60000) / 1000);
-  }
+  let remainingMs = f.preset * 60000;
+  if (f.status === 'done') remainingMs = 0;
+  else if (f.status === 'running') remainingMs = Math.max(0, f.endTime - Date.now());
+  else if (f.status === 'paused' && f.remaining !== null) remainingMs = f.remaining;
 
-  const mmss = String(displayMin).padStart(2, '0') + ':' + String(displaySec).padStart(2, '0');
+  const mmss = formatFocusTime(remainingMs);
 
   let toggleLabel, toggleIcon;
   if (f.status === 'done') {
@@ -1564,30 +1962,64 @@ function toggleFocus() {
   const f = s.focus || { preset: 25, breakPreset: 5, endTime: null, remaining: null, status: 'idle' };
 
   switch (f.status) {
-    case 'idle':
     case 'done':
+      // Tapping Done dismisses the finished session back to idle. A second tap starts a new one.
+      f.status = 'idle';
+      f.endTime = null;
+      f.remaining = null;
+      reminders.cancelFocusDone();
+      break;
+    case 'idle':
       f.status = 'running';
       f.endTime = Date.now() + f.preset * 60 * 1000;
       f.remaining = null;
-      _focusInterval = setInterval(tickFocus, 500);
+      startFocusTick();
+      reminders.scheduleFocusDone(f.endTime);
+      askNotifPermissionIfNeeded();
       break;
     case 'running':
       f.status = 'paused';
       f.remaining = Math.max(0, f.endTime - Date.now());
       f.endTime = null;
       if (_focusInterval) { clearInterval(_focusInterval); _focusInterval = null; }
+      reminders.cancelFocusDone();
       break;
     case 'paused':
       f.status = 'running';
       f.endTime = Date.now() + f.remaining;
       f.remaining = null;
-      _focusInterval = setInterval(tickFocus, 500);
+      startFocusTick();
+      reminders.scheduleFocusDone(f.endTime);
+      askNotifPermissionIfNeeded();
       break;
   }
 
   s.focus = f;
   persist(s);
   setDrawerBody(buildFocus());
+  updateFocusPill(f);
+}
+
+// Start button on a deep work block. Never toggles the block; a live session is shown, not restarted.
+function startFocusFromBlock(e) {
+  if (e) e.stopPropagation();
+  const f = getState().focus;
+  if (f && (f.status === 'running' || f.status === 'paused')) { openDrawer('focus'); return; }
+  if (f && f.status === 'done') toggleFocus(); // done -> idle
+  toggleFocus(); // idle -> running
+}
+
+// Fire-and-forget: the timer starts whatever the answer, and a denial just means no done alarm.
+function askNotifPermissionIfNeeded() {
+  // Native: the cached permission starts as 'granted' until the first sync, so ask the OS directly (a no-op when granted).
+  if (isNative() || !('Notification' in window) || Notification.permission !== 'granted') ensureNotificationPermission();
+}
+
+// Single entry point for starting the tick. No-op if one is already live, so
+// the drawer, toggleFocus and page load can all call it without duplicating.
+function startFocusTick() {
+  if (_focusInterval) return;
+  _focusInterval = setInterval(tickFocus, 500);
 }
 
 function tickFocus() {
@@ -1602,11 +2034,7 @@ function tickFocus() {
 
   // Update the display without full re-render for performance
   const display = document.getElementById('focus-display');
-  if (display) {
-    const min = Math.floor(remaining / 60000);
-    const sec = Math.floor((remaining % 60000) / 1000);
-    display.textContent = String(min).padStart(2, '0') + ':' + String(sec).padStart(2, '0');
-  }
+  if (display) display.textContent = formatFocusTime(remaining);
 
   if (remaining <= 0) {
     if (_focusInterval) { clearInterval(_focusInterval); _focusInterval = null; }
@@ -1614,9 +2042,10 @@ function tickFocus() {
     f.endTime = null;
     f.remaining = null;
     persist(s);
-    fireFocusDoneNotification();
-    setDrawerBody(buildFocus());
+    if (!isNative()) fireFocusDoneNotification();
+    if (document.getElementById('focus-toggle')) setDrawerBody(buildFocus());
   }
+  updateFocusPill(f);
 }
 
 function resetFocus() {
@@ -1625,7 +2054,9 @@ function resetFocus() {
   const f = s.focus || { preset: 25, breakPreset: 5, endTime: null, remaining: null, status: 'idle' };
   s.focus = { preset: f.preset, breakPreset: f.breakPreset, endTime: null, remaining: null, status: 'idle' };
   persist(s);
+  reminders.cancelFocusDone();
   setDrawerBody(buildFocus());
+  updateFocusPill(s.focus);
 }
 /* ── NOTES ─────────────────────────────────────────────────────── */
 function buildNotes() {
@@ -1721,11 +2152,12 @@ function clearSettingsToast() {
 /* ── SETTINGS & NOTIFICATIONS ────────────────────────────────────── */
 function buildSettings() {
   const s = getState();
-  const perm = 'Notification' in window ? Notification.permission : 'unsupported';
-  const notifEnabled = !!(s.notificationsEnabled);
+  const perm = isNative() ? nativeNotifPermission : ('Notification' in window ? Notification.permission : 'unsupported');
   const waterEnabled = !!(s.waterReminderEnabled);
-  const shutdownEnabled = !!(s.shutdownReminderEnabled);
+  const windDownEnabled = !!(s.windDownReminderEnabled);
   const toastActive = Date.now() < _settingsToastUntil;
+  const r = getReminderSettings(s);
+  const windDownClock = formatClock(r.windDownTime);
 
   let note = '';
   if (perm === 'denied') {
@@ -1740,69 +2172,71 @@ function buildSettings() {
     </div>`;
   } else if (perm === 'granted') {
     const notes = [];
-    if (notifEnabled && toastActive) {
-      notes.push(`<div class="settings-note ok">
-        <i class="ti ti-check"></i>
-        <span>Test notifications are on — one fires each time you toggle.</span>
-      </div>`);
-    }
     if (waterEnabled && toastActive) {
       notes.push(`<div class="settings-note ok">
         <i class="ti ti-bell-ringing"></i>
-        <span>Water reminders are scheduled every 90 minutes, 9am–9pm.</span>
+        <span>Water reminders are scheduled every ${r.intervalMin} minutes, 9am–${windDownClock}.</span>
       </div>`);
     }
-    if (shutdownEnabled && toastActive) {
+    if (windDownEnabled && toastActive) {
       notes.push(`<div class="settings-note ok">
         <i class="ti ti-moon"></i>
-        <span>Shutdown reminder set for 9pm daily.</span>
+        <span>Wind-down reminder set for ${windDownClock} daily.</span>
+      </div>`);
+    }
+    if (isNative() && exactAlarmsDenied && (waterEnabled || windDownEnabled)) {
+      notes.push(`<div class="settings-note warn" id="exact-alarm-note">
+        <i class="ti ti-alert-circle"></i>
+        <span>Reminders may arrive a few minutes late. Allow exact alarms for on-time reminders.</span>
+        <button class="settings-note-btn" onclick="allowExactAlarms()">Allow</button>
       </div>`);
     }
     note = notes.join('');
   }
 
   // Water reminder sub-text
-  let waterSub = 'Every 90 min, 9am–9pm';
+  let waterSub = `Every ${r.intervalMin} min, 9am–${windDownClock}`;
   if (waterEnabled && s.waterReminderNext) {
     const next = new Date(s.waterReminderNext);
     const now = new Date();
     // If next fire is today, show time; if tomorrow, say "tomorrow at"
     const nextIsTomorrow = next.toDateString() !== now.toDateString();
     if (nextIsTomorrow) {
-      waterSub = 'Next reminder tomorrow at ' + next.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).replace(/^0/, '');
+      waterSub = 'Next reminder tomorrow at ' + formatDateClock(next);
     } else {
-      waterSub = 'Next reminder at ' + next.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).replace(/^0/, '');
+      waterSub = 'Next reminder at ' + formatDateClock(next);
     }
   }
 
-  // Shutdown reminder sub-text
-  let shutdownSub = 'Daily at 9pm';
-  if (shutdownEnabled && s.shutdownReminderNext) {
-    const sNext = new Date(s.shutdownReminderNext);
+  // Wind-down reminder sub-text
+  let windDownSub = `Daily at ${windDownClock}`;
+  if (windDownEnabled && s.windDownReminderNext) {
+    const sNext = new Date(s.windDownReminderNext);
     const sNow = new Date();
     const sNextIsTomorrow = sNext.toDateString() !== sNow.toDateString();
     if (sNextIsTomorrow) {
-      shutdownSub = 'Next reminder tomorrow at ' + sNext.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).replace(/^0/, '');
+      windDownSub = 'Next reminder tomorrow at ' + formatDateClock(sNext);
     } else {
-      shutdownSub = 'Next reminder at ' + sNext.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).replace(/^0/, '');
+      windDownSub = 'Next reminder at ' + formatDateClock(sNext);
     }
   }
 
-  return `
-    <div class="drawer-section-title">Notifications</div>
-    <div class="settings-row">
-      <div class="settings-info">
-        <div class="settings-label">Test notification</div>
-        <div class="settings-sub">Heads-up display + vibration</div>
-      </div>
-      <div class="toggle${notifEnabled ? ' on' : ''}" id="notif-toggle"
-           onclick="toggleNotifications()" role="switch" aria-checked="${notifEnabled}"
-           aria-label="Test notification toggle"></div>
-    </div>
+  // Open state survives body rebuilds (reminder toggles call buildSettings again).
+  const section = (id, title, body) => `
+    <details class="settings-section" data-section="${id}"${_settingsOpen.has(id) ? ' open' : ''}>
+      <summary class="settings-summary"><span>${title}</span><i class="ti ti-chevron-down settings-chevron"></i></summary>
+      <div class="settings-group">${body}</div>
+    </details>`;
+
+  return section('notifications', 'Notifications', `
     <div class="settings-row">
       <div class="settings-info">
         <div class="settings-label">Drink water reminder</div>
         <div class="settings-sub" id="water-reminder-sub">${waterSub}</div>
+        ${waterEnabled ? `<label class="settings-control">Remind every
+          <select id="water-interval-select" onchange="setWaterInterval(+this.value)" aria-label="Water reminder interval">
+            ${WATER_INTERVAL_OPTIONS.map(m => `<option value="${m}"${m === r.intervalMin ? ' selected' : ''}>${m} min</option>`).join('')}
+          </select></label>` : ''}
       </div>
       <div class="toggle${waterEnabled ? ' on' : ''}" id="water-reminder-toggle"
            onclick="toggleWaterReminder()" role="switch" aria-checked="${waterEnabled}"
@@ -1810,89 +2244,66 @@ function buildSettings() {
     </div>
     <div class="settings-row">
       <div class="settings-info">
-        <div class="settings-label">Shutdown ritual reminder</div>
-        <div class="settings-sub" id="shutdown-reminder-sub">${shutdownSub}</div>
+        <div class="settings-label">Wind-down reminder</div>
+        <div class="settings-sub" id="wind-down-reminder-sub">${windDownSub}</div>
+        ${windDownEnabled ? `<label class="settings-control">Wind-down time
+          <input type="time" id="wind-down-time-input" value="${r.windDownTime}" onchange="setWindDownTime(this.value)" aria-label="Wind-down time">
+          </label>` : ''}
       </div>
-      <div class="toggle${shutdownEnabled ? ' on' : ''}" id="shutdown-reminder-toggle"
-           onclick="toggleShutdownReminder()" role="switch" aria-checked="${shutdownEnabled}"
-           aria-label="Shutdown ritual reminder toggle"></div>
+      <div class="toggle${windDownEnabled ? ' on' : ''}" id="wind-down-reminder-toggle"
+           onclick="toggleWindDownReminder()" role="switch" aria-checked="${windDownEnabled}"
+           aria-label="Wind-down reminder toggle"></div>
     </div>
-    ${note}`;
+    ${note}`) + section('habits', 'Habits', `
+    <div class="settings-row">
+      <div class="settings-info">
+        <div class="settings-sub">Your streak goes up by one each day that every habit ticked below is done. Only habits count — tasks, deep work and wind-down don't. Miss a day and it starts again from 0.</div>
+        <div class="streak-habits" role="group" aria-label="Habits that count towards the streak">
+          ${streakHabitOptions(s).map(o => `<label class="settings-check"><input type="checkbox" value="${o.id}" data-streak-habit="${o.id}"${getStreakHabits(s).includes(o.id) ? ' checked' : ''} onchange="setStreakHabit(this)"><span>${escapeHtml(o.label)}</span></label>`).join('')}
+        </div>
+        <div class="settings-note warn" id="streak-empty-note"${getStreakHabits(s).length ? ' hidden' : ''}>
+          <i class="ti ti-alert-circle"></i>
+          <span>No habits selected, so there's no streak.</span>
+        </div>
+        <button type="button" class="settings-note-btn streak-reset" id="streak-reset-btn" onclick="resetStreakHabits()"${sameAsDefaultStreak(getStreakHabits(s)) ? ' disabled' : ''}>Reset to default (Sleep, Exercise, Water)</button>
+      </div>
+    </div>`) + section('water', 'Water', `
+    <div class="settings-row">
+      <div class="settings-info">
+        <div class="settings-label">Water quick-add</div>
+        <div class="settings-sub">Amount for the quick-add button in the water tab</div>
+        <label class="settings-control">Amount
+          <input type="number" id="water-quick-input" value="${getWaterQuickMl(s)}" min="50" max="1000" inputmode="numeric" onchange="setWaterQuickMl(this.value)" aria-label="Water quick-add amount in ml"> ml
+        </label>
+      </div>
+    </div>`) + section('appearance', 'Appearance', `
+    <div class="settings-row">
+      <div class="settings-info">
+        <div class="settings-label">Progress bar colour</div>
+        <div class="settings-sub">Colour of today's progress bar</div>
+        <div class="prog-swatches" role="group" aria-label="Progress bar colour">
+          ${Object.entries(PROGRESS_COLORS).map(([key, c]) => `<button type="button" class="prog-swatch" data-progress-color="${key}" style="background:var(${c.token})" aria-label="${c.name}" aria-pressed="${key === getProgressColor(s)}" onclick="setProgressColor('${key}')"></button>`).join('')}
+        </div>
+      </div>
+    </div>
+    <div class="settings-row">
+      <div class="settings-info">
+        <div class="settings-label">Done colour</div>
+        <div class="settings-sub">Colour for everything you tick off</div>
+        <div class="done-swatches" role="group" aria-label="Done colour">
+          ${Object.entries(DONE_COLORS).map(([key, c]) => `<button type="button" class="done-swatch" data-done-color="${key}" style="background:var(${c.token})" aria-label="${c.name}" aria-pressed="${key === getDoneColor(s)}" onclick="setDoneColor('${key}')"></button>`).join('')}
+        </div>
+      </div>
+    </div>`);
 }
 
-async function toggleNotifications() {
-  clearSettingsToast();
-  const s = getState();
-  const current = !!(s.notificationsEnabled);
-
-  if (current) {
-    s.notificationsEnabled = false;
-    persist(s);
-    setDrawerBody(buildSettings());
-    return;
-  }
-
-  const permitted = await ensureNotificationPermission();
-  if (permitted) {
-    s.notificationsEnabled = true;
-    persist(s);
-    await sendTestNotification();
-    scheduleSettingsRefresh(4000);
-  }
-  setDrawerBody(buildSettings());
-}
-
-async function sendTestNotification() {
-  try {
-    const reg = await navigator.serviceWorker.ready;
-    await reg.showNotification('DailyDash', {
-      body: 'Test notification — heads-up + vibration',
-      vibrate: [300, 150, 300],
-      requireInteraction: true,
-      icon: './icon-192.png',
-      tag: 'test-notification',
-    });
-  } catch {
-    // Fallback: try main-thread Notification if SW path fails
-    try {
-      if ('Notification' in window && Notification.permission === 'granted') {
-        new Notification('DailyDash', {
-          body: 'Test notification — heads-up + vibration',
-          vibrate: [300, 150, 300],
-          requireInteraction: true,
-          icon: './icon-192.png',
-        });
-      }
-    } catch { /* silent — notification delivery is best-effort */ }
-  }
-}
-async function fireFocusDoneNotification() {
-  const s = getState();
-  if (!s.notificationsEnabled) return; // Respect user preference
-
-  try {
-    const reg = await navigator.serviceWorker.ready;
-    await reg.showNotification('DailyDash', {
-      body: 'Focus session complete',
-      vibrate: [2000],
-      requireInteraction: true,
-      icon: './icon-192.png',
-      tag: 'focus-done',
-    });
-  } catch {
-    // Fallback: main-thread Notification
-    try {
-      if ('Notification' in window && Notification.permission === 'granted') {
-        new Notification('DailyDash', {
-          body: 'Focus session complete',
-          vibrate: [2000],
-          requireInteraction: true,
-          icon: './icon-192.png',
-        });
-      }
-    } catch { /* silent — best-effort delivery */ }
-  }
-}
+// Settings section ids the user has opened this app session (not persisted).
+const _settingsOpen = new Set();
+document.addEventListener('toggle', e => {
+  if (!e.target.classList || !e.target.classList.contains('settings-section')) return;
+  const id = e.target.dataset.section;
+  if (e.target.open) _settingsOpen.add(id); else _settingsOpen.delete(id);
+}, true);
 
 /**
  * Check or request notification permission. Returns true if granted (either
@@ -1900,6 +2311,15 @@ async function fireFocusDoneNotification() {
  * permission dialog only when the current state is 'default'.
  */
 async function ensureNotificationPermission() {
+  if (isNative()) {
+    try {
+      const { display } = await nativeLN().requestPermissions();
+      nativeNotifPermission = display === 'granted' ? 'granted' : display === 'denied' ? 'denied' : 'default';
+      if (display !== 'granted') return false;
+      await refreshExactAlarmStatus(); // denied exact alarms still schedule (inexact); Settings shows a note
+      return true;
+    } catch { return false; }
+  }
   if (!('Notification' in window)) return false;
   if (Notification.permission === 'granted') return true;
   if (Notification.permission === 'denied') return false;
@@ -1920,50 +2340,231 @@ const WATER_NOTIFICATION_OPTS = {
   tag: 'water-reminder',
 };
 
-const SHUTDOWN_NOTIFICATION_OPTS = {
-  body: 'Time to shut down for the day — tidy up, review, and plan for tomorrow 🌙',
+const FOCUS_NOTIFICATION_OPTS = {
+  body: 'Focus session complete',
+  vibrate: [2000],
+  requireInteraction: true,
+  icon: './icon-192.png',
+  tag: 'focus-done',
+};
+
+const WIND_DOWN_NOTIFICATION_OPTS = {
+  body: 'Time to wind down — tidy up, review, and plan for tomorrow 🌙',
   vibrate: [200, 200, 200, 200],
   requireInteraction: true,
   icon: './icon-192.png',
-  tag: 'shutdown-reminder',
+  tag: 'wind-down-reminder',
 };
+
+/* ── REMINDER ADAPTER ──────────────────────────────────────────────── */
+// Every reminder goes through `reminders`: the web path talks to sw.js,
+// the native (Capacitor) path uses LocalNotifications. Methods read their
+// settings from getState() themselves.
+function isNative() {
+  return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+}
+
+/* ── REMINDERS-WEB ───────────────────────────────────────────────── */
+function swPost(msg) {
+  return navigator.serviceWorker.ready
+    .then(reg => { reg.active && reg.active.postMessage(msg); })
+    .catch(() => {});
+}
+
+async function fireFocusDoneNotification() {
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    await reg.showNotification('DailyDash', FOCUS_NOTIFICATION_OPTS);
+  } catch {
+    // Fallback: main-thread Notification
+    try {
+      if ('Notification' in window && Notification.permission === 'granted') {
+        const { tag, ...fallbackOpts } = FOCUS_NOTIFICATION_OPTS;
+        new Notification('DailyDash', fallbackOpts);
+      }
+    } catch { /* silent — notification delivery is best-effort */ }
+  }
+}
+
+const webReminders = {
+  scheduleWater() {
+    const s = getState(), r = getReminderSettings(s);
+    return swPost({ type: 'schedule-water', nextFire: s.waterReminderNext, notificationOpts: WATER_NOTIFICATION_OPTS,
+                    intervalMin: r.intervalMin, windDownTime: r.windDownTime });
+  },
+  cancelWater: () => swPost({ type: 'cancel-water' }),
+  scheduleWindDown() {
+    const s = getState(), r = getReminderSettings(s);
+    return swPost({ type: 'schedule-wind-down', nextFire: s.windDownReminderNext, notificationOpts: WIND_DOWN_NOTIFICATION_OPTS,
+                    windDownTime: r.windDownTime });
+  },
+  cancelWindDown: () => swPost({ type: 'cancel-wind-down' }),
+  // The in-page focus tick fires fireFocusDoneNotification on the web, so nothing to schedule.
+  scheduleFocusDone: async () => {},
+  cancelFocusDone: async () => {},
+};
+/* ── END REMINDERS-WEB ───────────────────────────────────────────── */
+
+/* ── REMINDERS-NATIVE ── Capacitor LocalNotifications (alarm-backed, survive app close and reboot) */
+const NATIVE_CHANNEL_ID = 'dailydash-reminders';
+// IDs: water 1000 + slot (one repeating alarm per daily slot, max 48), wind-down 2000, focus 3000.
+// WATER_IDS also covers the old 7-day one-shot ids, so an upgrade clears them.
+const WATER_IDS = Array.from({ length: 700 }, (_, i) => ({ id: 1000 + i }));
+// Signature of what this process last scheduled, so a resume within the same process with unchanged
+// settings leaves the tray alone. In memory only: a cold start (always after a force-stop) re-arms once.
+let _nativeSig = { water: null, windDown: null };
+let exactAlarmsDenied = false; // transient: recomputed on every permission check / sync
+let nativeNotifPermission = 'granted'; // from the OS; refreshed on sync, permission request and Settings open
+let _nativeChannel = null;
+// Serialises native calls so an overlapping schedule/cancel cannot interleave with another.
+let _nativeQueue = Promise.resolve();
+function nativeSerial(fn) {
+  const p = _nativeQueue.then(fn, fn);
+  _nativeQueue = p.catch(() => {});
+  return p;
+}
+
+const nativeLN = () => window.Capacitor.Plugins.LocalNotifications;
+
+// True only when the OS confirms every id is pending. Missing or failing getPending counts as unverified.
+async function nativePendingHas(ids) {
+  try {
+    const { notifications } = await nativeLN().getPending();
+    const have = new Set((notifications || []).map(n => n.id));
+    return ids.every(id => have.has(id));
+  } catch { return false; }
+}
+
+async function nativeSchedule(notifications) {
+  const LN = nativeLN();
+  if (!_nativeChannel) _nativeChannel = LN.createChannel({ id: NATIVE_CHANNEL_ID, name: 'Reminders', importance: 5, vibration: true }).catch(() => {});
+  await _nativeChannel;
+  await LN.schedule({ notifications: notifications.map(n => ({
+    title: 'DailyDash', channelId: NATIVE_CHANNEL_ID, ...n, schedule: { ...n.schedule, allowWhileIdle: true },
+  })) });
+}
+const nativeCancel = notifications => nativeLN().cancel({ notifications });
+
+async function refreshExactAlarmStatus() {
+  try { exactAlarmsDenied = (await nativeLN().checkExactNotificationSetting()).exact_alarm !== 'granted'; } catch {}
+}
+
+async function refreshNativePermission() {
+  try { const { display } = await nativeLN().checkPermissions(); nativeNotifPermission = display === 'granted' ? 'granted' : display === 'denied' ? 'denied' : 'default'; } catch {}
+}
+
+async function allowExactAlarms() {
+  try { await nativeLN().changeExactNotificationSetting(); } catch {}
+  await refreshExactAlarmStatus();
+  refreshSettingsIfOpen();
+}
+
+const nativeReminders = {
+  scheduleWater: () => nativeSerial(async () => {
+    const pre = getReminderSettings();
+    const preIds = waterDailyTimes(pre.intervalMin, pre.windDownTime).map((_, i) => 1000 + i);
+    // Already set up (this process) for these settings and the OS still has every slot: nothing to do.
+    if (getState().waterReminderEnabled && _nativeSig.water === `${pre.intervalMin}|${pre.windDownTime}|${exactAlarmsDenied}` && await nativePendingHas(preIds)) return;
+    _nativeSig.water = null;
+    // Drop only ids this set no longer uses; slots that stay are replaced in place by schedule(), so a
+    // delivered notification in the tray is not cleared.
+    await nativeCancel(WATER_IDS.filter(n => !preIds.includes(n.id)));
+    const s = getState(); // read after the cancel, so changes made during it are used
+    if (!s.waterReminderEnabled) { await nativeCancel(preIds.map(id => ({ id }))); return; }
+    const r = getReminderSettings(s);
+    const times = waterDailyTimes(r.intervalMin, r.windDownTime);
+    const newIds = times.map((_, i) => 1000 + i);
+    const stale = preIds.filter(id => !newIds.includes(id));
+    if (stale.length) await nativeCancel(stale.map(id => ({ id })));
+    // One repeating alarm per daily slot; hour may be >= 24 for after-midnight slots.
+    await nativeSchedule(times.map((t, i) => ({
+      id: 1000 + i, body: WATER_NOTIFICATION_OPTS.body,
+      schedule: { on: { hour: Math.floor(t / 60) % 24, minute: t % 60 } },
+    })));
+    _nativeSig.water = `${r.intervalMin}|${r.windDownTime}|${exactAlarmsDenied}`;
+  }),
+  cancelWater: () => nativeSerial(async () => {
+    await nativeCancel(WATER_IDS);
+    _nativeSig.water = null;
+  }),
+  scheduleWindDown: () => nativeSerial(async () => {
+    const pre = getReminderSettings();
+    if (getState().windDownReminderEnabled && _nativeSig.windDown === `${pre.windDownTime}|${exactAlarmsDenied}` && await nativePendingHas([2000])) return;
+    _nativeSig.windDown = null;
+    const s = getState();
+    if (!s.windDownReminderEnabled) { await nativeCancel([{ id: 2000 }]); return; }
+    const r = getReminderSettings(s);
+    await nativeSchedule([{ id: 2000, body: WIND_DOWN_NOTIFICATION_OPTS.body, schedule: { on: { hour: r.windDownH, minute: r.windDownM } } }]);
+    _nativeSig.windDown = `${r.windDownTime}|${exactAlarmsDenied}`;
+  }),
+  cancelWindDown: () => nativeSerial(async () => {
+    await nativeCancel([{ id: 2000 }]);
+    _nativeSig.windDown = null;
+  }),
+  scheduleFocusDone: endTime => nativeSerial(async () => {
+    await nativeCancel([{ id: 3000 }]);
+    await nativeSchedule([{ id: 3000, body: FOCUS_NOTIFICATION_OPTS.body, schedule: { at: new Date(endTime) } }]);
+  }),
+  cancelFocusDone: () => nativeSerial(() => nativeCancel([{ id: 3000 }])),
+};
+
+// Called at startup and whenever the app comes back to the foreground.
+async function syncNativeReminders() {
+  await refreshNativePermission();
+  await refreshExactAlarmStatus();
+  await syncWaterSchedule();
+  await syncWindDownSchedule();
+  const f = getState().focus;
+  // A past endTime means the alarm already fired: re-scheduling would cancel it out of the tray.
+  if (f && f.status === 'running' && f.endTime > Date.now()) await reminders.scheduleFocusDone(f.endTime);
+}
+/* ── END REMINDERS-NATIVE ── */
+
+const REMINDER_METHODS = ['scheduleWater', 'cancelWater', 'scheduleWindDown', 'cancelWindDown', 'scheduleFocusDone', 'cancelFocusDone'];
+const reminders = window.reminders = { web: webReminders, native: nativeReminders };
+REMINDER_METHODS.forEach(k => { reminders[k] = (...args) => (isNative() ? reminders.native : reminders.web)[k](...args); });
 
 /* ── WATER REMINDER ────────────────────────────────────────────────── */
 /**
- * Calculate the next water reminder fire time from a given point.
+ * Next water reminder after `from` (exclusive).
  *
- * Operates on a 90-minute cadence within a 9am–9pm window:
- *   1. Before 9am        → returns 9:00 AM today
- *   2. 9am to 9pm        → returns the next 90-minute slot boundary
- *   3. At or after 9pm   → returns 9:00 AM tomorrow
- *
- * Fencepost fix: compares `>` (not `>=`) against 9pm. With `>=` a
- * reminder scheduled exactly at 9pm would roll over to tomorrow
- * instead of firing at 9pm — the last valid slot of the day.
+ * Slots are 09:00 + k·interval (waterDailyTimes), kept only while strictly before the
+ * wind-down time, so water never nags during wind-down (the 21:00 default makes
+ * 19:30 the last slot at 90 min). Overnight rule: a wind-down
+ * at or before 09:00 is "after midnight", so the window that starts at 09:00
+ * on day D ends at that time on day D+1 (wind-down 00:30 at 90 min runs
+ * 09:00 … 22:30, then 00:00). We check yesterday's, today's and tomorrow's
+ * windows and return the first slot strictly after `from`, so a slot is
+ * always found. Local setHours keeps this DST-safe; minute overflow (1440+)
+ * rolls into the next day.
  */
-function calculateNextFire(from) {
+function calculateNextFire(from, intervalMin = DEFAULT_WATER_INTERVAL, windDownTime = DEFAULT_WIND_DOWN_TIME) {
+  const r = getReminderSettings({ waterIntervalMin: intervalMin, windDownTime });
+  const times = waterDailyTimes(r.intervalMin, r.windDownTime);
   const d = new Date(from);
-  const nineAM = new Date(d); nineAM.setHours(9, 0, 0, 0);
-  const ninePM = new Date(d); ninePM.setHours(21, 0, 0, 0);
-
-  if (d < nineAM) return new Date(nineAM);
-  if (d >= ninePM) {
-    const tomorrow9am = new Date(nineAM);
-    tomorrow9am.setDate(tomorrow9am.getDate() + 1);
-    return tomorrow9am;
+  for (let dayOffset = -1; dayOffset <= 1; dayOffset++) {
+    const base = new Date(d); base.setDate(base.getDate() + dayOffset); base.setHours(0, 0, 0, 0);
+    for (const t of times) {
+      const slot = new Date(base); slot.setHours(0, t, 0, 0);
+      if (slot > d) return slot;
+    }
   }
+}
 
-  const msSince9am = d.getTime() - nineAM.getTime();
-  const slotMs = 90 * 60 * 1000;
-  const slots = Math.floor(msSince9am / slotMs);
-  const next = new Date(nineAM.getTime() + (slots + 1) * slotMs);
-
-  if (next > ninePM) {
-    const tomorrow9am = new Date(nineAM);
-    tomorrow9am.setDate(tomorrow9am.getDate() + 1);
-    return tomorrow9am;
+function refreshSettingsIfOpen() {
+  if (document.getElementById('drawer').classList.contains('open') &&
+      document.getElementById('drawer-title').textContent === 'Settings') {
+    setDrawerBody(buildSettings());
   }
-  return next;
+}
+
+// Computes and stores the next water fire time from the current settings, then tells the SW.
+async function rescheduleWater(s) {
+  const r = getReminderSettings(s);
+  const nextFire = calculateNextFire(new Date(), r.intervalMin, r.windDownTime);
+  s.waterReminderNext = nextFire.toISOString();
+  persist(s);
+  await reminders.scheduleWater();
 }
 
 async function toggleWaterReminder() {
@@ -1976,11 +2577,7 @@ async function toggleWaterReminder() {
     s.waterReminderNext = null;
     persist(s);
     setDrawerBody(buildSettings());
-    // Tell SW to cancel
-    try {
-      const reg = await navigator.serviceWorker.ready;
-      reg.active && reg.active.postMessage({ type: 'cancel-water' });
-    } catch {}
+    await reminders.cancelWater();
     return;
   }
 
@@ -1988,24 +2585,11 @@ async function toggleWaterReminder() {
   const permitted = await ensureNotificationPermission();
   if (!permitted) { setDrawerBody(buildSettings()); return; }
 
-  // Enable — calculate next fire time
-  const now = new Date();
-  const nextFire = calculateNextFire(now);
   s.waterReminderEnabled = true;
-  s.waterReminderNext = nextFire.toISOString();
-  persist(s);
+  const sync = rescheduleWater(s); // persists synchronously, posts to the SW async
   scheduleSettingsRefresh(4000);
   setDrawerBody(buildSettings());
-
-  // Sync to SW
-  try {
-    const reg = await navigator.serviceWorker.ready;
-    reg.active && reg.active.postMessage({
-      type: 'schedule-water',
-      nextFire: nextFire.toISOString(),
-      notificationOpts: WATER_NOTIFICATION_OPTS,
-    });
-  } catch {}
+  await sync;
 }
 
 async function sendWaterNotification() {
@@ -2026,61 +2610,55 @@ async function syncWaterSchedule() {
   const s = getState();
   if (!s.waterReminderEnabled) return;
 
-  const now = new Date();
   const storedNext = s.waterReminderNext ? new Date(s.waterReminderNext) : null;
 
-  // If we missed a scheduled fire, fire it now
-  if (storedNext && now >= storedNext) {
+  // If we missed a scheduled fire, fire it now (web only — native alarms already fired)
+  if (storedNext && new Date() >= storedNext && !isNative()) {
     await sendWaterNotification();
   }
 
-  // Recalculate next fire and persist
-  const nextFire = calculateNextFire(now);
-  s.waterReminderNext = nextFire.toISOString();
-  persist(s);
-
-  // Re-sync to SW
-  try {
-    const reg = await navigator.serviceWorker.ready;
-    reg.active && reg.active.postMessage({
-      type: 'schedule-water',
-      nextFire: nextFire.toISOString(),
-      notificationOpts: WATER_NOTIFICATION_OPTS,
-    });
-  } catch {}
-
+  await rescheduleWater(s);
   // Refresh the settings drawer if it's open so the sub-text doesn't go stale
-  if (document.getElementById('drawer').classList.contains('open') &&
-      document.getElementById('drawer-title').textContent === 'Settings') {
-    setDrawerBody(buildSettings());
-  }
+  refreshSettingsIfOpen();
 }
 
-function calculateShutdownNextFire(from) {
-  const d = new Date(from);
-  const ninePM = new Date(d); ninePM.setHours(21, 0, 0, 0);
-
-  if (d < ninePM) return ninePM;
-  // Already past 9pm — schedule for tomorrow
-  const tomorrow9pm = new Date(ninePM);
-  tomorrow9pm.setDate(tomorrow9pm.getDate() + 1);
-  return tomorrow9pm;
+async function setWaterInterval(min) {
+  if (!WATER_INTERVAL_OPTIONS.includes(min)) return;
+  const s = getState();
+  s.waterIntervalMin = min;
+  persist(s);
+  if (s.waterReminderEnabled) await rescheduleWater(s);
+  refreshSettingsIfOpen();
 }
 
-async function toggleShutdownReminder() {
+/* ── WIND-DOWN REMINDER ────────────────────────────────────────────── */
+function calculateWindDownNextFire(from, windDownTime = DEFAULT_WIND_DOWN_TIME) {
+  const { windDownH, windDownM } = getReminderSettings({ windDownTime });
+  const next = new Date(from); next.setHours(windDownH, windDownM, 0, 0);
+  // At or past today's wind-down time — schedule for tomorrow
+  if (next <= new Date(from)) next.setDate(next.getDate() + 1);
+  return next;
+}
+
+async function rescheduleWindDown(s) {
+  const r = getReminderSettings(s);
+  const nextFire = calculateWindDownNextFire(new Date(), r.windDownTime);
+  s.windDownReminderNext = nextFire.toISOString();
+  persist(s);
+  await reminders.scheduleWindDown();
+}
+
+async function toggleWindDownReminder() {
   clearSettingsToast();
   const s = getState();
-  const current = !!(s.shutdownReminderEnabled);
+  const current = !!(s.windDownReminderEnabled);
 
   if (current) {
-    s.shutdownReminderEnabled = false;
-    s.shutdownReminderNext = null;
+    s.windDownReminderEnabled = false;
+    s.windDownReminderNext = null;
     persist(s);
     setDrawerBody(buildSettings());
-    try {
-      const reg = await navigator.serviceWorker.ready;
-      reg.active && reg.active.postMessage({ type: 'cancel-shutdown' });
-    } catch {}
+    await reminders.cancelWindDown();
     return;
   }
 
@@ -2088,71 +2666,51 @@ async function toggleShutdownReminder() {
   const permitted = await ensureNotificationPermission();
   if (!permitted) { setDrawerBody(buildSettings()); return; }
 
-  // Enable — calculate next 9pm
-  const now = new Date();
-  const nextFire = calculateShutdownNextFire(now);
-  s.shutdownReminderEnabled = true;
-  s.shutdownReminderNext = nextFire.toISOString();
-  persist(s);
+  s.windDownReminderEnabled = true;
+  const sync = rescheduleWindDown(s);
   scheduleSettingsRefresh(4000);
   setDrawerBody(buildSettings());
-
-  try {
-    const reg = await navigator.serviceWorker.ready;
-    reg.active && reg.active.postMessage({
-      type: 'schedule-shutdown',
-      nextFire: nextFire.toISOString(),
-      notificationOpts: SHUTDOWN_NOTIFICATION_OPTS,
-    });
-  } catch {}
+  await sync;
 }
 
-async function sendShutdownNotification() {
+async function sendWindDownNotification() {
   try {
     const reg = await navigator.serviceWorker.ready;
-    await reg.showNotification('DailyDash', SHUTDOWN_NOTIFICATION_OPTS);
+    await reg.showNotification('DailyDash', WIND_DOWN_NOTIFICATION_OPTS);
   } catch {
     try {
       if ('Notification' in window && Notification.permission === 'granted') {
-        const { tag, ...fallbackOpts } = SHUTDOWN_NOTIFICATION_OPTS;
+        const { tag, ...fallbackOpts } = WIND_DOWN_NOTIFICATION_OPTS;
         new Notification('DailyDash', fallbackOpts);
       }
     } catch {}
   }
 }
 
-async function syncShutdownSchedule() {
+async function syncWindDownSchedule() {
   const s = getState();
-  if (!s.shutdownReminderEnabled) return;
+  if (!s.windDownReminderEnabled) return;
 
-  const now = new Date();
-  const storedNext = s.shutdownReminderNext ? new Date(s.shutdownReminderNext) : null;
+  const storedNext = s.windDownReminderNext ? new Date(s.windDownReminderNext) : null;
 
-  // If we missed a scheduled fire, fire it now
-  if (storedNext && now >= storedNext) {
-    await sendShutdownNotification();
+  // If we missed a scheduled fire, fire it now (web only — native alarms already fired)
+  if (storedNext && new Date() >= storedNext && !isNative()) {
+    await sendWindDownNotification();
   }
 
-  // Recalculate next fire and persist
-  const nextFire = calculateShutdownNextFire(now);
-  s.shutdownReminderNext = nextFire.toISOString();
+  await rescheduleWindDown(s);
+  refreshSettingsIfOpen();
+}
+
+// Changing the wind-down time also moves the end of the water window.
+async function setWindDownTime(hhmm) {
+  if (getReminderSettings({ windDownTime: hhmm }).windDownTime !== hhmm) return;
+  const s = getState();
+  s.windDownTime = hhmm;
   persist(s);
-
-  // Re-sync to SW
-  try {
-    const reg = await navigator.serviceWorker.ready;
-    reg.active && reg.active.postMessage({
-      type: 'schedule-shutdown',
-      nextFire: nextFire.toISOString(),
-      notificationOpts: SHUTDOWN_NOTIFICATION_OPTS,
-    });
-  } catch {}
-
-  // Refresh the settings drawer if it's open so the sub-text doesn't go stale
-  if (document.getElementById('drawer').classList.contains('open') &&
-      document.getElementById('drawer-title').textContent === 'Settings') {
-    setDrawerBody(buildSettings());
-  }
+  if (s.windDownReminderEnabled) await rescheduleWindDown(s);
+  if (s.waterReminderEnabled) await rescheduleWater(s);
+  refreshSettingsIfOpen();
 }
 
 /* ── INIT ── ─────────────────────────────────────── */
@@ -2162,7 +2720,7 @@ const MONTHS = ['January','February','March','April','May','June','July','August
 function updateDateLabel() {
   const now = new Date();
   document.getElementById('date-label').textContent =
-    DAYS[now.getDay()] + ', ' + MONTHS[now.getMonth()] + ' ' + now.getDate();
+    DAYS[now.getDay()] + ' ' + now.getDate() + ' ' + MONTHS[now.getMonth()];
 }
 updateDateLabel();
 
@@ -2183,14 +2741,19 @@ function checkDayRollover() {
         document.getElementById('t2').value = (rolled.tasks && rolled.tasks[2]) || '';
         document.getElementById('t3').value = (rolled.tasks && rolled.tasks[3]) || '';
         syncWaterSchedule();
-        syncShutdownSchedule();
+        syncWindDownSchedule();
       }
     }
   } catch {}
 }
 // Fire when the user switches back to this tab / PWA.
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) { checkDayRollover(); syncWaterSchedule(); syncShutdownSchedule(); }
+  if (!document.hidden) {
+    checkDayRollover();
+    if (isNative()) syncNativeReminders(); else { syncWaterSchedule(); syncWindDownSchedule(); }
+    const s = getState();
+    if (s.focus && s.focus.status === 'running') { startFocusTick(); tickFocus(); }
+  }
 });
 // Also poll gently — catches midnight while the page is open & visible.
 setInterval(checkDayRollover, 60_000);
@@ -2203,9 +2766,15 @@ document.getElementById('dw-details').addEventListener('toggle', () => {
   persist(s);
 });
 
+// Resume a focus session that was running when the page was last open
+// Native: decide on a restore before anything else can write fresh state (synchronous check, async fill).
+if (isNative()) restoreFromNativeBackup().then(r => { if (r) { render(getState()); syncNativeReminders(); } });
+if (getState().focus && getState().focus.status === 'running') startFocusTick();
 render(getState());
+if (isNative()) syncNativeReminders();
 /* ── SERVICE WORKER ────────────────────────────────────────────── */
-if ('serviceWorker' in navigator) {
+// Native builds bundle the assets and use native notifications, so no SW there.
+if (!isNative() && 'serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
 }
 </script>
