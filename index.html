@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' https://cdn.jsdelivr.net; script-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; manifest-src 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' https://cdn.jsdelivr.net; script-src 'self' 'unsafe-inline'; connect-src 'self' https://geocoding-api.open-meteo.com https://api.open-meteo.com; img-src 'self' data:; manifest-src 'self';" />
   <meta name="theme-color" content="#f8f8f7" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#1a1a18" media="(prefers-color-scheme: dark)" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -151,9 +151,10 @@
     .icon-btn    {
       background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
       width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;
-      cursor: pointer; font-size: 20px; color: var(--text-secondary);
+      cursor: pointer; font-size: 20px; color: var(--text-secondary); padding: 0;
     }
     .icon-btn:active { background: var(--surface-2); }
+    .icon-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
     /* ── PROGRESS ────────────────────────────────────────────────── */
     .progress-wrap  { margin-bottom: 2rem; }
@@ -335,13 +336,16 @@
       display: flex; align-items: center; gap: 12px;
       background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
       padding: 14px 16px; cursor: pointer; user-select: none;
+      width: 100%; font: inherit; text-align: left; color: inherit;
       transition: transform 0.12s, background 0.15s, border-color 0.15s;
     }
     .wd-row:active { transform: scale(0.98); }
     .wd-row.done   { background: var(--done-bg); border-color: var(--done-border); }
     .wd-icon { font-size: 20px; color: var(--text-secondary); flex-shrink: 0; }
     .wd-row.done .wd-icon { color: var(--done); }
-    .wd-text { flex: 1; font-size: 15px; color: var(--text); }
+    .wd-text { flex: 1; font-size: 15px; color: var(--text); display: flex; flex-direction: column; gap: 2px; }
+    .wd-status { font-size: 13px; color: var(--text-secondary); }
+    .wd-row.done .wd-status { color: var(--done); }
     .wd-row.done .wd-text { color: var(--done); }
     .wd-dot  {
       --check-size: 20px;
@@ -357,22 +361,6 @@
     .mit-check, .br-check, .task-check, .block-dot, .wd-dot {
       margin-right: calc((var(--check-ref) - var(--check-size)) / 2);
     }
-    .help-btn {
-      background: transparent; border: 1px solid var(--border-strong); border-radius: 50%;
-      width: 22px; height: 22px; display: flex; align-items: center; justify-content: center;
-      cursor: pointer; color: var(--text-muted); font-size: 12px; font-weight: 700; flex-shrink: 0;
-      font-family: var(--font);
-    }
-    .help-btn:active { background: var(--surface-2); }
-    .journal-btn {
-      display: flex; align-items: center; gap: 5px;
-      background: transparent; border: 1px solid var(--border-strong);
-      border-radius: 8px; padding: 4px 8px;
-      cursor: pointer; color: var(--text-secondary); font-size: 12px; font-weight: 600;
-      font-family: var(--font); white-space: nowrap; flex-shrink: 0;
-    }
-    .journal-btn:active { background: var(--surface-2); }
-    .journal-btn i { font-size: 14px; }
 
     /* ── RESET BTN ───────────────────────────────────────────────── */
     .reset-btn {
@@ -409,39 +397,19 @@
     }
     .drawer-body { flex: 1; overflow-y: auto; padding: 1.25rem; -webkit-overflow-scrolling: touch; }
 
-    /* ── HELP POPUP (bottom sheet) ───────────────────────────────── */
-    .popup-back {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.45);
-      z-index: 30; display: flex; align-items: flex-end; justify-content: center;
-      opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
-      padding-bottom: env(safe-area-inset-bottom, 0);
-    }
-    .popup-back.open { opacity: 1; pointer-events: all; }
-    .popup {
-      background: var(--surface); border-radius: 20px 20px 0 0;
-      padding: 1.5rem 1.5rem calc(1.5rem + env(safe-area-inset-bottom,0));
-      width: 100%; max-height: 82dvh; overflow-y: auto;
-      transform: translateY(24px); transition: transform 0.25s ease;
-    }
-    .popup-back.open .popup { transform: translateY(0); }
-    .popup-pill  { width: 40px; height: 4px; background: var(--border-strong); border-radius: 99px; margin: 0 auto 1.25rem; }
-    .popup-title { font-size: 18px; font-weight: 700; color: var(--text); margin-bottom: 0.5rem; }
-    .popup-desc  { font-size: 14px; color: var(--text-secondary); line-height: 1.65; margin-bottom: 1.25rem; }
-    .popup-list  { list-style: none; display: flex; flex-direction: column; gap: 12px; }
-    .popup-list li {
-      display: flex; align-items: flex-start; gap: 12px;
-      font-size: 15px; color: var(--text); line-height: 1.5;
-    }
-    .popup-list li::before {
-      content: '□'; font-size: 17px; color: var(--text-muted); flex-shrink: 0; margin-top: 1px;
-    }
-    .popup-close-btn {
-      display: block; width: 100%; margin-top: 1.5rem; padding: 14px;
-      background: var(--surface-2); border: none; border-radius: var(--radius);
-      font-size: 16px; font-weight: 600; color: var(--text);
-      cursor: pointer; font-family: var(--font);
-    }
-    .popup-close-btn:active { background: var(--border); }
+    /* ── MORNING BRIEFING PAGE ───────────────────────────────────── */
+    .brief { position: fixed; inset: 0; background: var(--bg); z-index: 25; display: flex; flex-direction: column; }
+    .brief[hidden] { display: none; }
+    .brief-header { display: flex; align-items: center; gap: 12px; padding: calc(1.25rem + env(safe-area-inset-top,0)) 1.25rem 1rem; border-bottom: 1px solid var(--border); }
+    .brief-title { flex: 1; font-size: 17px; font-weight: 600; color: var(--text); }
+    .brief-body { flex: 1; overflow-y: auto; padding: 1.25rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom,0)); -webkit-overflow-scrolling: touch; }
+    .brief-masthead { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; padding-bottom: 12px; border-bottom: 2px solid var(--border-strong); }
+    .brief-date { font-size: 13px; font-weight: 700; letter-spacing: 0.06em; color: var(--text); }
+    .brief-weather { font-size: 14px; color: var(--text-secondary); }
+    .brief-sec { padding: 16px 0; border-bottom: 1px solid var(--border); }
+    .brief-sec h3 { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); margin: 0 0 8px; }
+    .brief-sec p { margin: 4px 0; font-size: 15px; color: var(--text); }
+    .brief-sec p.muted { color: var(--text-secondary); }
 
     /* ── WATER (drawer) ──────────────────────────────────────────── */
     .drawer-section-title {
@@ -504,10 +472,6 @@
     .prompt-ta:focus       { border-color: var(--accent); }
     .prompt-ta::placeholder { color: var(--text-muted); }
     .prompt-hint { font-size: 11px; color: var(--text-muted); padding-left: 2px; }
-    .mark-done-row {
-      display: flex; align-items: center; gap: 10px;
-      padding: 12px 0 4px; border-top: 1px solid var(--border); margin-top: 4px;
-    }
     .mark-done-btn {
       flex: 1; background: var(--warning-bg); border: 1px solid var(--warning-border);
       border-radius: var(--radius); padding: 12px 16px;
@@ -516,33 +480,50 @@
     }
     .mark-done-btn.done { background: var(--done); border-color: var(--done); color: var(--on-done); }
 
-    /* ── PLAN DRAWER ───────────────────────────────────────────────── */
-    .plan-fields {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
+    /* ── WIND-DOWN SHEET ───────────────────────────────────────────── */
+    .wd-steps { display: flex; justify-content: center; gap: 8px; margin-bottom: 1rem; }
+    .wd-step-dot { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--border-strong); }
+    .wd-step-dot.on { background: var(--accent); border-color: var(--accent); }
+    .wd-step-heading {
+      display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; min-height: 48px;
+      background: none; border: none; padding: 4px 0 8px; cursor: pointer; text-align: left;
+      font-family: var(--font); font-size: 18px; font-weight: 700; color: var(--text);
     }
-    .plan-row {
-      display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 4px 8px;
-      padding: 10px 12px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius);
+    .wd-step-sub { font-size: 13px; font-weight: 400; color: var(--text-secondary); }
+    .wd-check {
+      display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 12px; margin-bottom: 8px;
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius);
+      font-size: 15px; color: var(--text); cursor: pointer;
     }
-    .plan-slot-label { font-size: 12px; font-weight: 700; color: var(--text-secondary); min-width: 28px; }
-    .plan-slot-title { font-size: 15px; color: var(--text); overflow-wrap: anywhere; }
-    .plan-slot-title.empty { color: var(--text-muted); }
-    .plan-move {
-      width: 48px; height: 48px; display: flex; align-items: center; justify-content: center;
-      background: transparent; border: 1px solid var(--border); border-radius: var(--radius);
-      color: var(--text-secondary); cursor: pointer; font-size: 16px;
+    .wd-check input { width: 22px; height: 22px; flex-shrink: 0; accent-color: var(--done); }
+    .wd-item { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .wd-item .wd-check { flex: 1; margin-bottom: 0; }
+    .wd-item-del {
+      width: 48px; height: 48px; flex-shrink: 0; border-radius: var(--radius); cursor: pointer;
+      background: none; border: 1px solid var(--border); color: var(--text-secondary); font-size: 18px;
     }
-    .plan-move:disabled { opacity: 0.4; cursor: default; }
-    .plan-swap {
-      grid-column: 1 / -1; min-height: 48px; width: 100%; padding: 0 10px; background: var(--surface);
-      border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); font-family: var(--font); font-size: 14px;
+    .wd-add { display: flex; gap: 8px; }
+    .wd-add-btn {
+      flex: 1; min-height: 48px; padding: 8px 12px; border-radius: var(--radius); cursor: pointer; text-align: left;
+      background: none; border: 1px dashed var(--border-strong); color: var(--text-secondary);
+      font-family: var(--font); font-size: 15px;
     }
-    .mark-done-btn:disabled {
-      opacity: 0.4;
-      cursor: default;
+    .wd-add-input {
+      flex: 1; min-height: 48px; padding: 8px 12px; border-radius: var(--radius);
+      background: var(--surface-2); border: 1px solid var(--border-strong); color: var(--text);
+      font-family: var(--font); font-size: 15px;
     }
+    .wd-add #wd-add-save { flex: 0 0 auto; }
+    .wd-add [hidden] { display: none; }
+    .wd-nav { display: flex; gap: 10px; margin-top: 1rem; }
+    .wd-nav-btn {
+      flex: 1; min-height: 48px; padding: 12px 16px; border-radius: var(--radius); cursor: pointer;
+      background: var(--surface-2); border: 1px solid var(--border-strong); color: var(--text);
+      font-family: var(--font); font-size: 15px; font-weight: 600;
+    }
+    .wd-nav-btn.primary { background: var(--accent-bg); border-color: var(--accent-border); color: var(--accent-text); }
+    .wd-nav .mark-done-btn { min-height: 48px; }
+    .wd-row:focus-visible, .wd-step-heading:focus-visible, .wd-nav-btn:focus-visible, .wd-nav .mark-done-btn:focus-visible, .wd-check input:focus-visible, .wd-item-del:focus-visible, .wd-add-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
     /* ── TO-DO PAGE ────────────────────────────────────────────────── */
     .section-title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -661,6 +642,8 @@
     .mood-section.dimmed {
       opacity: 0.5; pointer-events: none;
     }
+    /* Wind-down marked done: locked until "Done for today" is un-marked */
+    .wd-check:has(input:disabled), .wd-step-heading:disabled, .prompt-ta[readonly] { opacity: 0.5; }
 
     /* ── MOOD STRIP (drawer) ─────────────────────────────────────────── */
     .mood-strip {
@@ -859,18 +842,21 @@
         </button>
       </div>
       <div class="icon-row">
-        <div class="icon-btn" onclick="openDrawer('focus')" aria-label="Focus tracker">
+        <button type="button" class="icon-btn" onclick="openDrawer('focus')" aria-label="Focus tracker">
           <i class="ti ti-clock"></i>
-        </div>
-        <div class="icon-btn" onclick="openDrawer('water')" aria-label="Water tracker">
+        </button>
+        <button type="button" class="icon-btn" onclick="openDrawer('water')" aria-label="Water tracker">
           <i class="ti ti-droplet"></i>
-        </div>
-        <div class="icon-btn" onclick="openDrawer('notes')" aria-label="Brain dump">
+        </button>
+        <button type="button" class="icon-btn" onclick="openDrawer('notes')" aria-label="Brain dump">
           <i class="ti ti-notes"></i>
-        </div>
-        <div class="icon-btn" onclick="openDrawer('settings')" aria-label="Settings">
+        </button>
+        <button type="button" class="icon-btn" onclick="openBrief()" aria-label="Morning briefing">
+          <i class="ti ti-news"></i>
+        </button>
+        <button type="button" class="icon-btn" onclick="openDrawer('settings')" aria-label="Settings">
           <i class="ti ti-settings"></i>
-        </div>
+        </button>
       </div>
     </div>
 
@@ -913,6 +899,7 @@
       <div class="section-title section-title-row">
         <span>Tasks</span>
         <span class="title-actions">
+          <button class="title-btn" id="repick-btn" onclick="confirmRepick()" aria-label="Refresh today's three from my to-do list"><i class="ti ti-refresh" aria-hidden="true"></i></button>
           <button class="title-btn" id="all-tasks-btn" onclick="openTodoPage()">All tasks</button>
           <button class="title-btn" id="add-task-btn" onclick="openDrawer('task-add')" aria-label="Add a task"><i class="ti ti-plus" aria-hidden="true"></i></button>
         </span>
@@ -996,28 +983,11 @@
     <div class="section">
       <div class="section-title">Wind-down</div>
       <div class="wind-down-list">
-        <div class="wd-row" id="wd-env" onclick="toggleNested('windDown','env')">
-          <i class="ti ti-plant wd-icon"></i>
-          <div class="wd-text">Environment reset</div>
-          <button class="help-btn" onclick="openHelp('env',event)" aria-label="What is environment reset?">?</button>
-          <div class="wd-dot">✓</div>
-        </div>
-        <div class="wd-row" id="wd-brain" onclick="toggleNested('windDown','brain')">
-          <i class="ti ti-brain wd-icon"></i>
-          <div class="wd-text">Brain reset</div>
-          <button class="journal-btn" onclick="openDrawer('brain-reset',event)" aria-label="Open brain reset journal">
-            <i class="ti ti-notebook"></i> Journal
-          </button>
-          <div class="wd-dot">✓</div>
-        </div>
-        <div class="wd-row" id="wd-plan" onclick="togglePlanDone(event)">
-          <i class="ti ti-calendar-check wd-icon"></i>
-          <div class="wd-text">Tomorrow planned</div>
-          <button class="journal-btn" onclick="openDrawer('plan',event)" aria-label="Edit tomorrow's plan">
-            <i class="ti ti-edit"></i> Plan
-          </button>
-          <div class="wd-dot">✓</div>
-        </div>
+        <button type="button" class="wd-row" id="wd-row" onclick="openDrawer('winddown')">
+          <i class="ti ti-moon wd-icon" aria-hidden="true"></i>
+          <div class="wd-text"><span class="wd-label">Wind-down</span><span class="wd-status" id="wd-status">Start when ready</span></div>
+          <div class="wd-dot" aria-hidden="true">✓</div>
+        </button>
       </div>
     </div>
 
@@ -1052,15 +1022,13 @@
   <div class="drawer-body" id="drawer-body"></div>
 </div>
 
-<!-- HELP BOTTOM SHEET -->
-<div class="popup-back" id="popup-back" onclick="closeHelp()">
-  <div class="popup" onclick="event.stopPropagation()" role="dialog" aria-modal="true">
-    <div class="popup-pill"></div>
-    <div class="popup-title" id="popup-title"></div>
-    <div class="popup-desc"  id="popup-desc"></div>
-    <ul class="popup-list"   id="popup-list"></ul>
-    <button class="popup-close-btn" onclick="closeHelp()">Got it</button>
+<!-- MORNING BRIEFING (full-screen, read-only) -->
+<div class="brief" id="brief" role="dialog" aria-modal="true" aria-label="Morning briefing" hidden>
+  <div class="brief-header">
+    <div class="brief-title">Morning briefing</div>
+    <button class="close-btn" onclick="closeBrief()" aria-label="Close morning briefing"><i class="ti ti-x"></i></button>
   </div>
+  <div class="brief-body" id="brief-body"></div>
 </div>
 
 <script>
@@ -1079,6 +1047,19 @@ function getReminderSettings(s = getState()) {
   const windDownTime = /^([01]\d|2[0-3]):[0-5]\d$/.test(s.windDownTime) ? s.windDownTime : DEFAULT_WIND_DOWN_TIME;
   const [windDownH, windDownM] = windDownTime.split(':').map(Number);
   return { intervalMin, windDownTime, windDownH, windDownM };
+}
+/* Morning briefing settings (Settings → Notifications). Kept through rollover and resetDay via briefKeep. */
+const DEFAULT_BRIEF_TIME = '07:30';
+function getBriefSettings(s = getState()) {
+  const time = /^([01]\d|2[0-3]):[0-5]\d$/.test(s.briefTime) ? s.briefTime : DEFAULT_BRIEF_TIME;
+  const [h, m] = time.split(':').map(Number);
+  const g = s.briefGeo;
+  const geo = g && typeof g.lat === 'number' && typeof g.lon === 'number' ? g : null;
+  return { enabled: !!s.briefEnabled, time, h, m, weekends: s.briefWeekends !== false, town: typeof s.briefTown === 'string' ? s.briefTown : '', geo };
+}
+function briefKeep(s) {
+  const b = getBriefSettings(s);
+  return { briefEnabled: b.enabled, briefTime: b.time, briefWeekends: b.weekends, briefTown: b.town, briefGeo: b.geo, briefWeather: s.briefWeather || null };
 }
 // Water quick-add amount (Settings → Water quick-add): integer 50–1000 ml, else the default.
 const DEFAULT_WATER_QUICK_ML = 250;
@@ -1161,22 +1142,20 @@ function migrateLegacyWindDownKeys(s) {
   return s;
 }
 
+// A new day's state: daily fields wiped, notes, journal, lists and settings carried over from s.
+// The one builder for midnight rollover, resetDay and the unreadable-state fallback (freshDay({}, …)).
+function freshDay(s, today, habitStreak) {
+  return { date: today, habits:{}, br:'', brDone:false, todayPins: [null, null, null], dw:{}, dwLabel:{}, dwNotes:{}, windDown: {}, water:0, notes: s.notes || '', brPrompts: s.brPrompts || {}, brPromptDate: s.brPromptDate || s.date || today, habitStreak, dwCollapsed: s.dwCollapsed, waterReminderEnabled: s.waterReminderEnabled || false, waterReminderNext: null, windDownReminderEnabled: s.windDownReminderEnabled || false, windDownReminderNext: null, waterIntervalMin: getReminderSettings(s).intervalMin, windDownTime: getReminderSettings(s).windDownTime, waterQuickMl: getWaterQuickMl(s), customHabits: getCustomHabits(s), resetItems: getResetItems(s), streakHabits: s.streakHabits || null, progressColor: getProgressColor(s), doneColor: getDoneColor(s), focus: s.focus, ...briefKeep(s) };
+}
+
 function getState() {
   try {
     const today = getToday();
     const s = migrateLegacyWindDownKeys(JSON.parse(localStorage.getItem(KEY) || '{}'));
-    const preRewrite = s.date === today && s.taskDone === undefined && !Array.isArray(s.todayPins); // pre-Ball-Roller shape, rebuilt even on the same day
-    migrateTextTasks(s);
-    if (s.date !== today || preRewrite || !Array.isArray(s.todayPins)) {
+    if (s.date !== today || !Array.isArray(s.todayPins)) {
       // New day, OR a stale pre-update schema from earlier today — keep notes and
       // brPrompts (brPrompts have their own midnight expiry below).
-      // Pinned tasks: unfinished ones yesterday are listed in carriedOver; the plan pins become today's.
-      const store = getTaskStore();
-      const open = id => id && store.tasks.some(t => t.id === id && !t.completedAt);
-      const carriedOver = (Array.isArray(s.todayPins) ? s.todayPins : []).filter(open);
-      const plan = Array.isArray(s.planPins) ? s.planPins : [];
-      const todayPins = [0, 1, 2].map(i => (open(plan[i]) ? plan[i] : null)); // done tasks are never eligible
-      s.planDone = false;
+      // Pins start empty; fillEmptySlots refills them from the to-do list's Dash Order at render.
 
       // Habit streak: increments only on a genuine day rollover (s.date
       // !== today), never on the same-day schema-migration path above.
@@ -1193,16 +1172,10 @@ function getState() {
         const allHabitsDone = streakKeys.length > 0 && streakKeys.every(k => !!(s.habits && s.habits[k]));
         habitStreak = (noGap && allHabitsDone) ? habitStreak + 1 : 0;
       }
-      const rebuilt = { date: today, habits:{}, br:'', brDone:false, todayPins, planPins: [null, null, null], carriedOver, dw:{}, dwLabel:{}, dwNotes:{}, windDown: {}, planDone: false, water:0, notes: s.notes || '', brPrompts: s.brPrompts || {}, brPromptDate: s.brPromptDate || s.date || today, habitStreak, dwCollapsed: s.dwCollapsed, waterReminderEnabled: s.waterReminderEnabled || false, waterReminderNext: null, windDownReminderEnabled: s.windDownReminderEnabled || false, windDownReminderNext: null, waterIntervalMin: getReminderSettings(s).intervalMin, windDownTime: getReminderSettings(s).windDownTime, waterQuickMl: getWaterQuickMl(s), customHabits: getCustomHabits(s), streakHabits: s.streakHabits || null, progressColor: getProgressColor(s), doneColor: getDoneColor(s), focus: s.focus };
-      if (preRewrite) persist(rebuilt); // migration already saved s with pins; keep the rebuild from re-running on the new shape
-      return rebuilt;
+      return freshDay(s, today, habitStreak);
     }
-    // Schema defaults
-    if (!Array.isArray(s.planPins)) s.planPins = [null, null, null];
-    if (!Array.isArray(s.carriedOver)) s.carriedOver = [];
-    if (s.planDone === undefined) {
-      s.planDone = false;
-    }
+    // Schema defaults; keys of removed features (plan pins, carried-over list, old text tasks) are dropped
+    ['planPins', 'planDone', 'carriedOver', 'mit', 'mitDone', 'tasks', 'taskDone', 'planTasks'].forEach(k => { delete s[k]; });
     if (!Array.isArray(s.customHabits)) s.customHabits = [];
     // brain reset prompts expire at midnight — if the write date isn't today,
     // archive and clear them
@@ -1214,7 +1187,7 @@ function getState() {
     return s;
   } catch {
     const today = getToday();
-    return { date: today, habits:{}, br:'', brDone:false, todayPins:[null,null,null], planPins:[null,null,null], carriedOver:[], dw:{}, dwLabel:{}, dwNotes:{}, windDown: {}, planDone: false, water:0, notes:'', brPrompts:{}, brPromptDate: today, habitStreak: 0, dwCollapsed: undefined, waterReminderEnabled: false, waterReminderNext: null, windDownReminderEnabled: false, windDownReminderNext: null, waterIntervalMin: DEFAULT_WATER_INTERVAL, windDownTime: DEFAULT_WIND_DOWN_TIME, waterQuickMl: DEFAULT_WATER_QUICK_ML, customHabits: [], streakHabits: null, progressColor: 'accent', doneColor: 'green', focus: undefined };
+    return freshDay({}, getToday(), 0);
   }
 }
 function persist(s) {
@@ -1267,12 +1240,9 @@ function getTaskStore() {
   try {
     const raw = JSON.parse(localStorage.getItem(TASKS_KEY) || '{}');
     const list = Array.isArray(raw.tasks) ? raw.tasks : [];
-    return {
-      tasks: list.filter(t => t && typeof t.id === 'string' && typeof t.title === 'string' && t.title.trim()).map(makeTask),
-      migratedText: raw.migratedText === true,
-    };
+    return { tasks: list.filter(t => t && typeof t.id === 'string' && typeof t.title === 'string' && t.title.trim()).map(makeTask) };
   } catch {
-    return { tasks: [], migratedText: false };
+    return { tasks: [] };
   }
 }
 function persistTaskStore(store) {
@@ -1325,7 +1295,17 @@ function dashTier(t, planDate) {
   return t.importance > 0 ? 3 : 4;
 }
 // Late and not ticked off. The one rule behind every overdue mark (to-do page, dashboard slots, briefing).
-function isOverdue(t, today) { return !!(t && t.dueDate && !t.completedAt && t.dueDate < today); }
+// A task due today with a time that has already passed is late too; `now` is 'HH:MM' (omit to ignore times).
+function isOverdue(t, today, now = nowHHMM()) {
+  if (!t || !t.dueDate || t.completedAt) return false;
+  return t.dueDate < today || (t.dueDate === today && !!t.dueTime && !!now && t.dueTime < now);
+}
+function nowHHMM() { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+// Slot badges only; cheap enough to run every minute and when the app is reopened.
+function syncSlotBadges(s) {
+  const store = getTaskStore(), today = stateIsoDate(s);
+  SLOT_IDS.forEach((id, i) => { document.getElementById(id + '-od').hidden = !isOverdue(store.tasks.find(x => x.id === (s.todayPins || [])[i]), today); });
+}
 const OVERDUE_BADGE = '<span class="overdue-badge"><i class="ti ti-clock-exclamation" aria-hidden="true"></i>Overdue</span>';
 const dueKey = t => t.dueDate ? t.dueDate + ' ' + (t.dueTime || '23:59') : null;
 const cmpStr = (a, b) => a < b ? -1 : a > b ? 1 : 0;
@@ -1348,40 +1328,6 @@ function pickThree(tasks, planDate, excludeIds = []) {
   return dashOrder(tasks, planDate).filter(t => t.status !== 'waiting' && !excludeIds.includes(t.id)).slice(0, 3);
 }
 
-// Text MIT / Task 2 / Task 3 / plan text → list tasks + pins, exactly once (flag lives in the task store).
-// Mutates and persists s (and the store) so a reload before the next save can't lose the pins.
-function migrateTextTasks(s) {
-  const OLD = ['mit', 'mitDone', 'tasks', 'taskDone', 'planTasks'];
-  // Nothing to migrate → write nothing (a fresh install must leave storage empty so a native restore can fill it).
-  if (!OLD.some(k => k in s)) return s;
-  const store = getTaskStore();
-  if (!store.migratedText) {
-    const byTitle = new Map();
-    const pin = (text, isDone) => {
-      const title = String(text || '').trim();
-      if (!title) return null;
-      if (!byTitle.has(title)) {
-        const t = makeTask({ title, completedAt: isDone ? new Date().toISOString() : null }); // done text is kept, not dropped
-        store.tasks.push(t);
-        byTitle.set(title, t);
-      }
-      return byTitle.get(title).id;
-    };
-    const pad = ids => [0, 1, 2].map(i => [...new Set(ids.filter(Boolean))][i] || null);
-    const done = s.taskDone || {}, tk = s.tasks || {}, pt = s.planTasks || {};
-    const today = [pin(s.mit, s.mitDone), pin(tk[2], done[2]), pin(tk[3], done[3])];
-    const plan = [pt.mit, pt.t2, pt.t3].map(x => pin(x, false));
-    if (!Array.isArray(s.todayPins)) s.todayPins = pad(today);
-    if (!Array.isArray(s.planPins)) s.planPins = pad(plan);
-    store.migratedText = true;
-    persistTaskStore(store);
-  }
-  OLD.forEach(k => { delete s[k]; });
-  if (!Array.isArray(s.todayPins)) s.todayPins = [null, null, null]; // flag already set: keep the state on the new shape
-  if (!Array.isArray(s.planPins)) s.planPins = [null, null, null];
-  persist(s);
-  return s;
-}
 // A slot is done when its pinned task exists and is completed.
 function slotDone(s, i, store = getTaskStore()) {
   const id = s.todayPins && s.todayPins[i];
@@ -1471,6 +1417,18 @@ function fillEmptySlots(s) {
   if (!Array.isArray(s.todayPins) || keep.some((id, i) => id !== s.todayPins[i])) { s.todayPins = keep; if (!_nativeRestore) persist(s); return true; } // mid-restore: show it, but write nothing
   return false;
 }
+// Button: refill all three slots from Dash Order now (done ones are replaced too). Otherwise slots only re-pick at midnight.
+function confirmRepick() {
+  if (confirm("Replace today's three with a fresh pick? Ticks you've earned stay in your progress.")) repickSlots();
+}
+function repickSlots() {
+  if (_nativeRestore) return; // a tap mid-restore must not write a fresh empty state over the backup
+  const s = getState();
+  s.slotCredit = slotsDoneToday(s); // ticks already earned stay in the progress bar
+  s.todayPins = [null, null, null];
+  persist(s);
+  render(s);
+}
 const SLOT_IDS = ['mit', 't2', 't3'], SLOT_CHECK_IDS = ['mit-check', 't2c', 't3c'];
 // Ticking a slot completes the task itself, so the list and the dashboard never disagree.
 function toggleSlot(i) {
@@ -1486,10 +1444,134 @@ function getTodayFocus(s = getState()) {
   const store = getTaskStore();
   return SLOT_IDS.map((slot, i) => {
     const t = store.tasks.find(x => x.id === (s.todayPins || [])[i]);
-    return { slot, title: t ? t.title : null, done: !!(t && t.completedAt), carriedOver: !!(t && (s.carriedOver || []).includes(t.id)), overdue: isOverdue(t, stateIsoDate(s)) };
+    return { slot, title: t ? t.title : null, done: !!(t && t.completedAt), overdue: isOverdue(t, stateIsoDate(s)) };
   });
 }
-function toggleNested(obj, key) { const s=getState(); s[obj][key]=!s[obj][key]; persist(s); render(s); if (s[obj][key]) pulseCheck(document.querySelector({habits:'#hab-'+key+' .check-circle',dw:'#dw-'+key+' .block-dot',windDown:'#wd-'+key+' .wd-dot'}[obj])); }
+function toggleNested(obj, key) { const s=getState(); s[obj][key]=!s[obj][key]; persist(s); render(s); if (s[obj][key]) pulseCheck(document.querySelector({habits:'#hab-'+key+' .check-circle',dw:'#dw-'+key+' .block-dot'}[obj])); }
+
+/* ── WIND-DOWN SHEET STATE ─────────────────────────────────────── */
+const RESET_ITEMS_MAX = 5, RESET_ITEM_NAME_MAX = 40;
+// The user's own Reset items (ships blank); kept day to day, ticks live in windDown.reset by id.
+function getResetItems(s) {
+  const list = (s && Array.isArray(s.resetItems)) ? s.resetItems : [];
+  const seen = new Set();
+  return list
+    .filter(i => i && typeof i.id === 'string' && /^r\d+$/.test(i.id) && typeof i.name === 'string' && i.name.trim()
+      && !seen.has(i.id) && seen.add(i.id))
+    .map(i => ({ id: i.id, name: i.name.trim().slice(0, RESET_ITEM_NAME_MAX) }))
+    .slice(0, RESET_ITEMS_MAX);
+}
+// Normalised view of s.windDown; tolerates {} (daily rebuild) and old shapes; ticks only for current items.
+function getWindDown(s) {
+  const w = (s && s.windDown && typeof s.windDown === 'object') ? s.windDown : {};
+  const r = (w.reset && typeof w.reset === 'object') ? w.reset : {};
+  const reset = {};
+  getResetItems(s).forEach(i => { reset[i.id] = r[i.id] === true; });
+  return { done: !!w.done, reset, step: w.step === 1 ? 1 : 0 };
+}
+// [Reset has items and all are ticked, Empty your head has any prompt text or a mood]
+function windDownSteps(s) {
+  const p = (s && s.brPrompts) || {};
+  const journal = BRAIN_PROMPTS.some(b => typeof p[b.key] === 'string' && p[b.key].trim()) || !!p.mood;
+  const ticks = Object.values(getWindDown(s).reset);
+  return [ticks.length > 0 && ticks.every(Boolean), journal];
+}
+function addResetItem(name) {
+  const s = getState();
+  const items = getResetItems(s);
+  const clean = String(name || '').trim().slice(0, RESET_ITEM_NAME_MAX);
+  if (!clean || items.length >= RESET_ITEMS_MAX) return false;
+  const n = Math.max(Date.now(), ...items.map(i => Number(i.id.slice(1)) + 1)); // unique even within one millisecond
+  s.resetItems = [...items, { id: 'r' + n, name: clean }];
+  persist(s); render(s); refreshWindDownSheet();
+  return true;
+}
+function removeResetItem(id) {
+  const s = getState();
+  const items = getResetItems(s);
+  const next = items[items.findIndex(i => i.id === id) + 1];
+  s.resetItems = items.filter(i => i.id !== id);
+  s.windDown = getWindDown(s);
+  persist(s); render(s); refreshWindDownSheet();
+  if (_wdOpen) wdFocusReset(next ? 'del-' + next.id : 'wd-add'); // the pressed ✕ is gone; keep keyboard users in place
+}
+function mutateWindDown(fn) {
+  const s = getState();
+  const w = getWindDown(s);
+  fn(w);
+  s.windDown = w;
+  persist(s);
+  render(s);
+  refreshWindDownSheet();
+}
+function toggleResetItem(key) { mutateWindDown(w => { if (key in w.reset) w.reset[key] = !w.reset[key]; }); }
+function toggleResetAll() {
+  mutateWindDown(w => { const ids = Object.keys(w.reset); const all = ids.every(k => w.reset[k]); ids.forEach(k => { w.reset[k] = !all; }); });
+}
+function setWindDownStep(n) { if (n === 0 || n === 1) mutateWindDown(w => { w.step = n; }); }
+let _wdOpen = false, _wdStep = 0; // sheet open flag and the step on show
+function refreshWindDownSheet() {
+  if (!_wdOpen) return;
+  const act = document.activeElement && document.activeElement.id;
+  setDrawerBody(buildWindDown());
+  const el = act && document.getElementById(act);
+  if (el) el.focus({ preventScroll: true });
+}
+function wdGo(n) {
+  flushBrPrompts(); _wdStep = n; setWindDownStep(n); // setWindDownStep rebuilds the sheet
+  wdFocusReset(n ? 'bp-loops' : 'wd-heading');
+}
+// Focus an element of the sheet; a disabled Reset heading (no items) hands focus to + Add item.
+function wdFocusReset(id) {
+  let el = document.getElementById(id);
+  if (el && el.disabled) el = document.getElementById('wd-add');
+  if (el) el.focus({ preventScroll: true });
+}
+function showResetAdd() {
+  ['wd-add-input', 'wd-add-save'].forEach(id => { document.getElementById(id).hidden = false; });
+  document.getElementById('wd-add').hidden = true;
+  document.getElementById('wd-add-input').focus();
+}
+function hideResetAdd() {
+  ['wd-add-input', 'wd-add-save'].forEach(id => { const el = document.getElementById(id); if (el) el.hidden = true; });
+  const btn = document.getElementById('wd-add');
+  if (btn) { btn.hidden = false; btn.focus({ preventScroll: true }); }
+}
+function commitResetAdd() {
+  const input = document.getElementById('wd-add-input');
+  if (!input || !addResetItem(input.value)) return hideResetAdd();
+  wdFocusReset(document.getElementById('wd-add') ? 'wd-add' : 'wd-heading');
+}
+function resetAddKey(e) {
+  if (e.key === 'Enter') { e.preventDefault(); commitResetAdd(); }
+  else if (e.key === 'Escape') { e.preventDefault(); hideResetAdd(); }
+}
+function finishFromSheet() {
+  flushBrPrompts();
+  finishWindDown();
+  if (getWindDown(getState()).done) closeDrawer();
+}
+function buildWindDown() {
+  const s = getState();
+  const w = getWindDown(s);
+  const names = ['Reset', 'Empty your head'];
+  const dots = `<div class="wd-steps" role="img" aria-label="Step ${_wdStep + 1} of 2: ${names[_wdStep]}">${names.map((n, i) => `<span class="wd-step-dot${i === _wdStep ? ' on' : ''}"></span>`).join('')}</div>`;
+  if (_wdStep === 0) {
+    const list = getResetItems(s);
+    const items = list.map(i => `<div class="wd-item"><label class="wd-check"><input type="checkbox" id="reset-${i.id}"${w.reset[i.id] ? ' checked' : ''}${w.done ? ' disabled' : ''} onchange="toggleResetItem('${i.id}')"><span>${escapeHtml(i.name)}</span></label>` +
+      (w.done ? '' : `<button type="button" class="wd-item-del" id="del-${i.id}" aria-label="Remove ${escapeHtml(i.name)}" onclick="removeResetItem('${i.id}')"><i class="ti ti-x" aria-hidden="true"></i></button>`) + '</div>').join('');
+    const add = (w.done || list.length >= RESET_ITEMS_MAX) ? '' :
+      `<div class="wd-add"><button type="button" class="wd-add-btn" id="wd-add" onclick="showResetAdd()">+ Add item</button>` +
+      `<input type="text" class="wd-add-input" id="wd-add-input" maxlength="${RESET_ITEM_NAME_MAX}" aria-label="New reset item" hidden onkeydown="resetAddKey(event)">` +
+      `<button type="button" class="wd-nav-btn" id="wd-add-save" hidden onclick="commitResetAdd()">Add</button></div>`;
+    const sub = list.length ? '2 min · tap here to tick or clear everything' : 'Add up to 5 things to reset before bed';
+    return dots + `<button type="button" class="wd-step-heading" id="wd-heading"${w.done || !list.length ? ' disabled' : ''} onclick="toggleResetAll()">Reset<span class="wd-step-sub">${sub}</span></button>` + items + add +
+      `<div class="wd-nav"><button type="button" class="wd-nav-btn primary" id="wd-next" onclick="wdGo(1)">Next</button></div>`;
+  }
+  return dots + buildBrainReset() +
+    `<div class="wd-nav"><button type="button" class="wd-nav-btn" id="wd-back" onclick="wdGo(0)">Back</button><button type="button" class="mark-done-btn${w.done ? ' done' : ''}" id="wd-finish" onclick="finishFromSheet()">${w.done ? '✓ Done for today' : 'Done for today'}</button></div>`;
+}
+function finishWindDown() { mutateWindDown(w => { w.done = !w.done; }); if (getWindDown(getState()).done) pulseCheck(document.querySelector('#wd-row .wd-dot')); }
 function toggleFlat(key)        { const s=getState(); s[key]=!s[key];           persist(s); render(s); if (s[key]) pulseCheck(document.querySelector({brDone:'#br-check'}[key])); }
 function pulseCheck(el) { if (!el) return; el.classList.remove('just-done'); void el.offsetWidth; el.classList.add('just-done'); }
 function setDrawerBody(html) { document.getElementById('drawer-body').innerHTML = html; }
@@ -1504,79 +1586,6 @@ function debounce(fn, delay) {
   debounced.clear = () => clearTimeout(timer);
   return debounced;
 }
-// The day being planned: the day after the state's own day (never the wall clock).
-function planDateFor(s) {
-  const [y, m, d] = stateIsoDate(s).split('-').map(Number);
-  return isoDate(new Date(y, m - 1, d + 1));
-}
-// Saved plan pins if any still point at real tasks, else tomorrow's top three from the Dash Order.
-function planSuggestion(s) {
-  const store = getTaskStore();
-  const saved = [0, 1, 2].map(i => { const id = (s.planPins || [])[i]; return id && store.tasks.some(t => t.id === id && !t.completedAt) ? id : null; });
-  if (saved.some(Boolean)) return saved;
-  const ids = pickThree(store.tasks, planDateFor(s)).map(t => t.id);
-  return [0, 1, 2].map(i => ids[i] || null);
-}
-function savePlanPins(pins) {
-  const s = getState();
-  s.planPins = pins;
-  persist(s);
-  setDrawerBody(buildPlanDrawer());
-}
-function setPlanSlot(i, taskId) {
-  const pins = planSuggestion(getState());
-  const j = taskId ? pins.indexOf(taskId) : -1;
-  if (j >= 0 && j !== i) pins[j] = pins[i]; // already planned elsewhere: swap, never duplicate
-  pins[i] = taskId || null;
-  savePlanPins(pins);
-}
-function movePlanSlot(i, dir) {
-  const j = i + dir;
-  if (j < 0 || j > 2) return;
-  const pins = planSuggestion(getState());
-  [pins[i], pins[j]] = [pins[j], pins[i]];
-  savePlanPins(pins);
-}
-function togglePlanDone(event) {
-  if (event) { event.stopPropagation(); event.preventDefault(); }
-  const s = getState();
-  s.planDone = !s.planDone;
-  if (s.planDone) s.planPins = planSuggestion(s); // what she sees is what gets pinned
-  persist(s);
-  render(s);
-}
-function buildPlanDrawer() {
-  const s = getState();
-  const store = getTaskStore();
-  const pins = planSuggestion(s);
-  const choices = dashOrder(store.tasks, planDateFor(s)).filter(t => t.status !== 'waiting');
-  const label = s.planDone ? 'Unmark' : 'Mark done';
-  const disabled = (choices.length || s.planDone) ? '' : 'disabled';
-  const names = ['MIT', '2', '3'];
-  const rows = pins.map((id, i) => {
-    const t = store.tasks.find(x => x.id === id);
-    const opts = choices.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.title)}</option>`).join('');
-    return `
-      <div class="plan-row">
-        <span class="plan-slot-label">${names[i]}</span>
-        <span class="plan-slot-title${t ? '' : ' empty'}" id="plan-title-${i}">${t ? escapeHtml(t.title) : 'Nothing picked yet'}</span>
-        <button class="plan-move" aria-label="Move ${names[i]} up" onclick="movePlanSlot(${i}, -1)" ${i === 0 ? 'disabled' : ''}><i class="ti ti-chevron-up" aria-hidden="true"></i></button>
-        <button class="plan-move" aria-label="Move ${names[i]} down" onclick="movePlanSlot(${i}, 1)" ${i === 2 ? 'disabled' : ''}><i class="ti ti-chevron-down" aria-hidden="true"></i></button>
-        <select class="plan-swap" id="plan-swap-${i}" aria-label="Swap ${names[i]} for another task" onchange="if (this.value) setPlanSlot(${i}, this.value)">
-          <option value="">Swap for…</option>${opts}
-        </select>
-      </div>`;
-  }).join('');
-  return `
-    <div class="drawer-section-title">Tomorrow's plan</div>
-    <div class="plan-fields">${rows}</div>
-    <div class="mark-done-row">
-      <button class="mark-done-btn" id="plan-drawer-done-btn"
-              onclick="togglePlanDone(event); closeDrawer();"
-              ${disabled}>${label}</button>
-    </div>`;
-}
-
 /* ── TO-DO PAGE ────────────────────────────────────────────────── */
 let _todoFilter = 'all'; // session only
 let _taskSheetId = null;
@@ -1590,9 +1599,16 @@ function closeTodoPage() {
   render(getState());
   document.getElementById('all-tasks-btn').focus();
 }
+let _todoOverdueSig = '';
+const overdueSig = today => getTaskStore().tasks.filter(t => isOverdue(t, today)).map(t => t.id).join();
 function renderTodoPage() {
   if (document.getElementById('todo-page').hidden) return;
+  _todoOverdueSig = overdueSig(stateIsoDate(getState()));
   document.getElementById('todo-body').innerHTML = buildTodoList(_todoFilter);
+}
+// Timer / return-to-app: redraw only if a task became (or stopped being) overdue, so opened sections stay open.
+function refreshTodoOverdue() {
+  if (!document.getElementById('todo-page').hidden && overdueSig(stateIsoDate(getState())) !== _todoOverdueSig) renderTodoPage();
 }
 function setTodoFilter(f) { _todoFilter = f; renderTodoPage(); }
 function tickTodo(id) {
@@ -1742,14 +1758,6 @@ function flushBrPrompts() {
   }
   if (changed) persist(s);
 }
-function markBrainResetDone() {
-  const s = getState();
-  s.windDown.brain = !s.windDown.brain;
-  persist(s); render(s);
-  const btn = document.getElementById('br-done-btn');
-  if (btn) btn.className = 'mark-done-btn' + (s.windDown.brain ? ' done' : '');
-  closeDrawer();
-}
 function setMood(value) {
   const container = document.getElementById('mood-chips');
   if (!container) return;
@@ -1824,12 +1832,14 @@ function formatLastExport(dateStr) {
 }
 
 /* ── RESET ─────────────────────────────────────────────────────── */
+// render() only fills these when empty, so a new day must clear them or saveNow() writes yesterday's text back.
+function clearDayInputs() { ['br-input','dw-name-1','dw-name-2'].forEach(id => { document.getElementById(id).value = ''; }); }
 function resetDay() {
   if (!confirm('Reset today? Your notes will be kept.')) return;
   const s = getState();
-  persist({ date: getToday(), habits:{}, br:'', brDone:false, todayPins:[null,null,null], planPins:[null,null,null], carriedOver: Array.isArray(s.carriedOver) ? s.carriedOver : [], dw:{}, dwLabel:{}, dwNotes:{}, windDown: {}, planDone: false, water:0, notes: s.notes || '', brPrompts: s.brPrompts || {}, brPromptDate: s.brPromptDate || getToday(), habitStreak: s.habitStreak || 0, waterReminderEnabled: s.waterReminderEnabled || false, waterReminderNext: null, windDownReminderEnabled: s.windDownReminderEnabled || false, windDownReminderNext: null, waterIntervalMin: getReminderSettings(s).intervalMin, windDownTime: getReminderSettings(s).windDownTime, waterQuickMl: getWaterQuickMl(s), customHabits: getCustomHabits(s), streakHabits: s.streakHabits || null, progressColor: getProgressColor(s), doneColor: getDoneColor(s), focus: s.focus });
+  persist(freshDay(s, getToday(), s.habitStreak || 0));
   render(getState());
-  ['br-input','dw-name-1','dw-name-2'].forEach(id => { document.getElementById(id).value = ''; });
+  clearDayInputs();
   syncWaterSchedule();
   syncWindDownSchedule();
   const f = s.focus;
@@ -1859,12 +1869,12 @@ function render(s) {
     const titleEl = document.getElementById(id);
     titleEl.textContent = t ? t.title : 'Nothing picked yet';
     titleEl.classList.toggle('empty', !t);
-    document.getElementById(id + '-od').hidden = !isOverdue(t, stateIsoDate(s));
     const check = document.getElementById(SLOT_CHECK_IDS[i]);
     check.disabled = !t;
     check.classList.toggle('done', done);
     (i === 0 ? document.getElementById('mit-row') : titleEl.closest('.task-row')).classList.toggle('done-state', done);
   });
+  syncSlotBadges(s);
   // deep work — collapse/expand
   const dwDetails = document.getElementById('dw-details');
   if (dwDetails) {
@@ -1881,10 +1891,10 @@ function render(s) {
     document.getElementById('dw-start-'+n).setAttribute('aria-label', 'Start focus timer for ' + ((s.dwLabel && s.dwLabel[n]) || ('Block ' + n)));
   });
   // wind-down — env, brain, plan
-  ['env','brain'].forEach(k =>
-    document.getElementById('wd-'+k).classList.toggle('done', !!s.windDown[k])
-  );
-  document.getElementById('wd-plan').classList.toggle('done', !!s.planDone);
+  const wd = getWindDown(s);
+  document.getElementById('wd-row').classList.toggle('done', wd.done);
+  const wdSteps = windDownSteps(s).filter(Boolean).length;
+  document.getElementById('wd-status').textContent = wd.done ? 'Done' : wdSteps ? wdSteps + ' of 2' : 'Start when ready';
   updateFocusPill(s.focus);
   updateProgress(s);
 }
@@ -1961,14 +1971,18 @@ function removeCustomHabit(id) {
   persist(s); render(s);
 }
 
+// Slot ticks earned today: banked by repickSlots plus the current ones, never more than the three slots.
+function slotsDoneToday(s, store = getTaskStore()) {
+  return Math.min(3, (s.slotCredit || 0) + [0, 1, 2].filter(i => slotDone(s, i, store)).length);
+}
 function updateProgress(s) {
-  const store = getTaskStore();
   const customs = getCustomHabits(s).map(h => s.habits[h.id]);
+  const slots = slotsDoneToday(s);
   const checks = [
     s.habits.sleep, s.habits.exercise, s.habits.water, ...customs,
-    s.brDone, slotDone(s, 0, store), slotDone(s, 1, store), slotDone(s, 2, store),
+    s.brDone, slots > 0, slots > 1, slots > 2,
     s.dw[1], s.dw[2],
-    s.windDown.env, s.windDown.brain, s.planDone,
+    getWindDown(s).done,
   ];
   const done  = checks.filter(Boolean).length;
   const total = checks.length;
@@ -2048,11 +2062,11 @@ function buildMoodStrip() {
 }
 function buildBrainReset() {
   const s = getState();
-  const done = !!s.windDown.brain;
+  const done = getWindDown(s).done;
   const rows = BRAIN_PROMPTS.map(p => `
     <div class="prompt-block">
       <div class="prompt-label"><i class="ti ${p.icon}"></i> ${p.label}</div>
-      <textarea class="prompt-ta" id="bp-${p.key}" placeholder="${p.placeholder}" oninput="saveBrPrompt('${p.key}')">${escapeHtml(s.brPrompts[p.key]||'')}</textarea>
+      <textarea class="prompt-ta" id="bp-${p.key}" placeholder="${p.placeholder}"${done ? ' readonly' : ''} oninput="saveBrPrompt('${p.key}')">${escapeHtml(s.brPrompts[p.key]||'')}</textarea>
       <div class="prompt-hint">${p.hint}</div>
     </div>`).join('');
   const mood = s.brPrompts.mood || '';
@@ -2066,11 +2080,6 @@ function buildBrainReset() {
       </div>
     </div>`;
   return rows + moodSection + buildMoodStrip() + buildBrHistory() + `
-    <div class="mark-done-row">
-      <button class="mark-done-btn${done?' done':''}" id="br-done-btn" onclick="markBrainResetDone()">
-        ${done ? '✓ Brain reset done' : 'Mark brain reset done'}
-      </button>
-    </div>` + `
     <div class="export-row">
       <button class="export-btn" onclick="exportJournal('md')"><i class="ti ti-file-text"></i> Export .md</button>
       <button class="export-btn" onclick="exportJournal('json')"><i class="ti ti-database-export"></i> Backup .json</button>
@@ -2080,14 +2089,18 @@ function buildBrainReset() {
 
 function openDrawer(type, e, param) {
   if (e) e.stopPropagation();
+  _wdOpen = false;
   if (type === 'water') {
     document.getElementById('drawer-title').textContent = 'Water tracker';
     document.getElementById('drawer-icon').className    = 'ti ti-droplet';
     setDrawerBody(buildWater());
-  } else if (type === 'brain-reset') {
-    document.getElementById('drawer-title').textContent = 'Brain reset';
-    document.getElementById('drawer-icon').className    = 'ti ti-notebook';
-    setDrawerBody(buildBrainReset());
+  } else if (type === 'winddown') {
+    const s = getState(), w = getWindDown(s), first = windDownSteps(s).findIndex(x => !x);
+    _wdStep = (param === 0 || param === 1) ? param : w.done ? 1 : first >= 0 ? first : w.step;
+    _wdOpen = true;
+    document.getElementById('drawer-title').textContent = 'Wind-down';
+    document.getElementById('drawer-icon').className    = 'ti ti-moon';
+    setDrawerBody(buildWindDown());
   } else if (type === 'dw-notes') {
     _dwDrawerBlock = param;
     const s = getState();
@@ -2095,10 +2108,6 @@ function openDrawer(type, e, param) {
     document.getElementById('drawer-title').textContent = label + ' — details';
     document.getElementById('drawer-icon').className    = 'ti ti-align-left';
     setDrawerBody(buildDwNotes(param));
-  } else if (type === 'plan') {
-    document.getElementById('drawer-title').textContent = 'Tomorrow planned';
-    document.getElementById('drawer-icon').className    = 'ti ti-calendar-check';
-    setDrawerBody(buildPlanDrawer());
   } else if (type === 'task-add' || type === 'task-edit') {
     _taskSheetId = type === 'task-edit' ? param : null;
     document.getElementById('drawer-title').textContent = _taskSheetId ? 'Edit task' : 'Add a task';
@@ -2130,10 +2139,12 @@ function closeDrawer() {
   // Flush any pending text saves before closing the drawer.
   saveNotes.clear(); saveNotesNow();
   saveBrPrompt.clear();   flushBrPrompts();
+  _wdOpen = false;
   saveDwNotes.clear(); if (_dwDrawerBlock) saveDwNotesNow(_dwDrawerBlock);
   _dwDrawerBlock = null;
   document.getElementById('overlay').classList.remove('open');
   document.getElementById('drawer').classList.remove('open');
+  render(getState()); // the dashboard status follows whatever the sheet changed
 }
 
 /* ── WATER ─────────────────────────────────────────────────────── */
@@ -2449,7 +2460,7 @@ function buildNotes() {
     <div class="drawer-section-title">Brain dump — just write</div>
     <textarea class="notes-ta" id="notes-ta"
       placeholder="Thoughts, worries, ideas, things you don't want to forget…"
-      oninput="saveNotes()">${notes}</textarea>
+      oninput="saveNotes()">${escapeHtml(notes)}</textarea>
     <div class="notes-meta" id="notes-meta">${notes.length} chars · carries over day to day</div>`;
 }
 const saveNotes = debounce(saveNotesNow, 300);
@@ -2475,7 +2486,7 @@ function buildDwNotes(n) {
     <div class="drawer-section-title">Any specifics for this block?</div>
     <textarea class="notes-ta" id="dw-notes-ta"
       placeholder="Sub-tasks, context, what 'done' looks like…"
-      oninput="saveDwNotes(${n})">${notes}</textarea>
+      oninput="saveDwNotes(${n})">${escapeHtml(notes)}</textarea>
     <div class="notes-meta">Resets with the rest of Deep Work at day rollover</div>`;
 }
 const saveDwNotes = debounce(saveDwNotesNow, 300);
@@ -2489,30 +2500,6 @@ function saveDwNotesNow(n) {
   const btn = document.getElementById('dw-note-btn-' + n);
   if (btn) btn.classList.toggle('has-note', !!ta.value.trim());
 }
-
-/* ── HELP POPUPS ───────────────────────────────────────────────── */
-const HELP = {
-  env: {
-    title: 'Environment reset (5 min)',
-    desc:  'A quick tidy that makes tomorrow\'s you feel like they\'re starting from a good place, not digging out.',
-    items: [
-      'Fill water bottle',
-      'Put things back where they belong',
-      'Put tomorrow\'s essentials somewhere obvious',
-      'Remove one distraction',
-      'Make tomorrow\'s first task easy to start',
-    ]
-  }
-};
-function openHelp(type, e) {
-  e.stopPropagation();
-  const c = HELP[type];
-  document.getElementById('popup-title').textContent = c.title;
-  document.getElementById('popup-desc').textContent  = c.desc;
-  document.getElementById('popup-list').innerHTML    = c.items.map(i => `<li>${i}</li>`).join('');
-  document.getElementById('popup-back').classList.add('open');
-}
-function closeHelp() { document.getElementById('popup-back').classList.remove('open'); }
 
 function scheduleSettingsRefresh(delayMs) {
   _settingsToastUntil = Date.now() + delayMs;
@@ -2542,6 +2529,7 @@ function buildSettings() {
   const toastActive = Date.now() < _settingsToastUntil;
   const r = getReminderSettings(s);
   const windDownClock = formatClock(r.windDownTime);
+  const b = getBriefSettings(s);
 
   let note = '';
   if (perm === 'denied') {
@@ -2637,6 +2625,29 @@ function buildSettings() {
       <div class="toggle${windDownEnabled ? ' on' : ''}" id="wind-down-reminder-toggle"
            onclick="toggleWindDownReminder()" role="switch" aria-checked="${windDownEnabled}"
            aria-label="Wind-down reminder toggle"></div>
+    </div>
+    <div class="settings-row">
+      <div class="settings-info">
+        <div class="settings-label">Morning briefing</div>
+        <div class="settings-sub" id="brief-sub">${isNative() ? `Daily at ${formatClock(b.time)}${b.weekends ? '' : ', weekdays only'}` : 'The notification works in the Android app. You can still open the briefing from the top bar.'}</div>
+        ${b.enabled ? `<label class="settings-control">Briefing time
+          <input type="time" id="brief-time-input" value="${b.time}" onchange="setBriefTime(this.value)" aria-label="Morning briefing time">
+          </label>
+          <label class="settings-check"><input type="checkbox" id="brief-weekends-input"${b.weekends ? ' checked' : ''} onchange="setBriefWeekends(this.checked)"><span>Weekends too</span></label>` : ''}
+      </div>
+      <div class="toggle${b.enabled ? ' on' : ''}" id="brief-toggle"
+           onclick="toggleBrief()" role="switch" aria-checked="${b.enabled}"
+           aria-label="Morning briefing toggle"></div>
+    </div>
+    <div class="settings-row">
+      <div class="settings-info">
+        <div class="settings-label">Weather town</div>
+        <div class="settings-sub">Only the town name is sent to Open-Meteo to get the forecast.</div>
+        ${b.town && !b.geo ? `<div class="settings-sub">${_briefTownOffline ? "Couldn't reach the weather service. It will try again when you open the briefing." : "Couldn't find that town"}</div>` : ''}
+        <label class="settings-control">Town
+          <input type="text" id="brief-town-input" value="${escapeHtml(b.town)}" onchange="setBriefTown(this.value)" aria-label="Weather town" autocomplete="off">
+        </label>
+      </div>
     </div>
     ${note}`) + section('habits', 'Habits', `
     <div class="settings-row">
@@ -2755,20 +2766,21 @@ function swPost(msg) {
     .catch(() => {});
 }
 
-async function fireFocusDoneNotification() {
+// SW notification first; if there is no SW, the page's own Notification (which takes no tag). Best-effort.
+async function showDashNotification(opts) {
   try {
     const reg = await navigator.serviceWorker.ready;
-    await reg.showNotification('DailyDash', FOCUS_NOTIFICATION_OPTS);
+    await reg.showNotification('DailyDash', opts);
   } catch {
-    // Fallback: main-thread Notification
     try {
       if ('Notification' in window && Notification.permission === 'granted') {
-        const { tag, ...fallbackOpts } = FOCUS_NOTIFICATION_OPTS;
+        const { tag, ...fallbackOpts } = opts;
         new Notification('DailyDash', fallbackOpts);
       }
     } catch { /* silent — notification delivery is best-effort */ }
   }
 }
+function fireFocusDoneNotification() { return showDashNotification(FOCUS_NOTIFICATION_OPTS); }
 
 const webReminders = {
   scheduleWater() {
@@ -2783,6 +2795,9 @@ const webReminders = {
                     windDownTime: r.windDownTime });
   },
   cancelWindDown: () => swPost({ type: 'cancel-wind-down' }),
+  // The morning briefing notification is native-only (web timers are unreliable); the page itself works on the web.
+  scheduleBrief: async () => {},
+  cancelBrief: async () => {},
   // The in-page focus tick fires fireFocusDoneNotification on the web, so nothing to schedule.
   scheduleFocusDone: async () => {},
   cancelFocusDone: async () => {},
@@ -2808,6 +2823,9 @@ function nativeSerial(fn) {
   return p;
 }
 
+const BRIEF_BODY = 'Your morning briefing is ready';
+const BRIEF_ALL_IDS = [4000, 4001, 4002, 4003, 4004, 4005, 4006, 4007];
+const briefIds = weekends => weekends ? [4000] : [4002, 4003, 4004, 4005, 4006];
 const nativeLN = () => window.Capacitor.Plugins.LocalNotifications;
 
 // True only when the OS confirms every id is pending. Missing or failing getPending counts as unverified.
@@ -2885,6 +2903,18 @@ const nativeReminders = {
     await nativeCancel([{ id: 2000 }]);
     _nativeSig.windDown = null;
   }),
+  // Briefing: id 4000 = one daily alarm; weekends off = 4000 + weekday (2..6 = Mon..Fri, Capacitor weekday 1 = Sunday).
+  scheduleBrief: () => nativeSerial(async () => {
+    const b = getBriefSettings();
+    const want = b.enabled ? briefIds(b.weekends) : [];
+    await nativeCancel(BRIEF_ALL_IDS.filter(id => !want.includes(id)).map(id => ({ id })));
+    if (!want.length) return;
+    await nativeSchedule(want.map(id => ({
+      id, body: BRIEF_BODY,
+      schedule: { on: id === 4000 ? { hour: b.h, minute: b.m } : { weekday: id - 4000, hour: b.h, minute: b.m } },
+    })));
+  }),
+  cancelBrief: () => nativeSerial(() => nativeCancel(BRIEF_ALL_IDS.map(id => ({ id })))),
   scheduleFocusDone: endTime => nativeSerial(async () => {
     await nativeCancel([{ id: 3000 }]);
     await nativeSchedule([{ id: 3000, body: FOCUS_NOTIFICATION_OPTS.body, schedule: { at: new Date(endTime) } }]);
@@ -2898,13 +2928,14 @@ async function syncNativeReminders() {
   await refreshExactAlarmStatus();
   await syncWaterSchedule();
   await syncWindDownSchedule();
+  await reminders.scheduleBrief();
   const f = getState().focus;
   // A past endTime means the alarm already fired: re-scheduling would cancel it out of the tray.
   if (f && f.status === 'running' && f.endTime > Date.now()) await reminders.scheduleFocusDone(f.endTime);
 }
 /* ── END REMINDERS-NATIVE ── */
 
-const REMINDER_METHODS = ['scheduleWater', 'cancelWater', 'scheduleWindDown', 'cancelWindDown', 'scheduleFocusDone', 'cancelFocusDone'];
+const REMINDER_METHODS = ['scheduleWater', 'cancelWater', 'scheduleWindDown', 'cancelWindDown', 'scheduleBrief', 'cancelBrief', 'scheduleFocusDone', 'cancelFocusDone'];
 const reminders = window.reminders = { web: webReminders, native: nativeReminders };
 REMINDER_METHODS.forEach(k => { reminders[k] = (...args) => (isNative() ? reminders.native : reminders.web)[k](...args); });
 
@@ -2976,19 +3007,7 @@ async function toggleWaterReminder() {
   await sync;
 }
 
-async function sendWaterNotification() {
-  try {
-    const reg = await navigator.serviceWorker.ready;
-    await reg.showNotification('DailyDash', WATER_NOTIFICATION_OPTS);
-  } catch {
-    try {
-      if ('Notification' in window && Notification.permission === 'granted') {
-        const { tag, ...fallbackOpts } = WATER_NOTIFICATION_OPTS;
-        new Notification('DailyDash', fallbackOpts);
-      }
-    } catch {}
-  }
-}
+function sendWaterNotification() { return showDashNotification(WATER_NOTIFICATION_OPTS); }
 
 async function syncWaterSchedule() {
   const s = getState();
@@ -3057,19 +3076,7 @@ async function toggleWindDownReminder() {
   await sync;
 }
 
-async function sendWindDownNotification() {
-  try {
-    const reg = await navigator.serviceWorker.ready;
-    await reg.showNotification('DailyDash', WIND_DOWN_NOTIFICATION_OPTS);
-  } catch {
-    try {
-      if ('Notification' in window && Notification.permission === 'granted') {
-        const { tag, ...fallbackOpts } = WIND_DOWN_NOTIFICATION_OPTS;
-        new Notification('DailyDash', fallbackOpts);
-      }
-    } catch {}
-  }
-}
+function sendWindDownNotification() { return showDashNotification(WIND_DOWN_NOTIFICATION_OPTS); }
 
 async function syncWindDownSchedule() {
   const s = getState();
@@ -3097,6 +3104,166 @@ async function setWindDownTime(hhmm) {
   refreshSettingsIfOpen();
 }
 
+/* ── MORNING BRIEFING REMINDER ─────────────────────────────────────── */
+async function toggleBrief() {
+  clearSettingsToast();
+  const s = getState();
+  if (s.briefEnabled) {
+    s.briefEnabled = false;
+    persist(s);
+    setDrawerBody(buildSettings());
+    await reminders.scheduleBrief();
+    return;
+  }
+  // Only the Android app sends this notification, so the web build has nothing to ask permission for.
+  if (isNative() && !await ensureNotificationPermission()) { setDrawerBody(buildSettings()); return; }
+  s.briefEnabled = true;
+  persist(s);
+  setDrawerBody(buildSettings());
+  await reminders.scheduleBrief();
+}
+
+async function setBriefTime(hhmm) {
+  if (getBriefSettings({ briefTime: hhmm }).time !== hhmm) return;
+  const s = getState();
+  s.briefTime = hhmm;
+  persist(s);
+  await reminders.scheduleBrief();
+  refreshSettingsIfOpen();
+}
+
+async function setBriefWeekends(on) {
+  const s = getState();
+  s.briefWeekends = !!on;
+  persist(s);
+  await reminders.scheduleBrief();
+  refreshSettingsIfOpen();
+}
+
+/* ── MORNING BRIEFING PAGE ─────────────────────────────────────────── */
+// Each section is its own function returning '' when it has nothing to show (focus shows "No plan"),
+// so sections are easy to add, reorder, or give buttons later.
+const briefSec = (title, inner) => `<section class="brief-sec"><h3>${title}</h3>${inner}</section>`;
+function renderBriefMasthead(s, now = new Date()) {
+  const date = (DAYS[now.getDay()] + ' ' + now.getDate() + ' ' + MONTHS[now.getMonth()]).toUpperCase();
+  return `<div class="brief-masthead"><div class="brief-date">${date}</div>${renderBriefWeather(s)}</div>`;
+}
+
+/* Weather: Open-Meteo (no key). Only a town name / coordinates leave the phone. */
+const WET_CODES = c => (c >= 51 && c <= 67) || (c >= 80 && c <= 82) || c >= 95;
+const SNOW_CODES = c => (c >= 71 && c <= 77) || c === 85 || c === 86;
+const hour12 = h => (h % 12 || 12) + (h < 12 ? 'am' : 'pm');
+function briefWeatherSummary(data, now = new Date()) {
+  const code = data.current.weather_code;
+  const sky = c => WET_CODES(c) ? 'rain' : SNOW_CODES(c) ? 'snow' : c === 0 || c <= 2 ? 'clear' : c === 45 || c === 48 ? 'fog' : 'cloudy';
+  let text = sky(code);
+  if (text !== 'rain' && text !== 'snow') {
+    // shortcut: only today's remaining hours (forecast_days=1), so late-night opens see no look-ahead
+    const { time, weather_code } = data.hourly;
+    const nowH = data.current.time ? +data.current.time.slice(11, 13) : now.getHours(); // the town's hour, not the phone's
+    const i = time.findIndex((t, k) => +t.slice(11, 13) > nowH && (WET_CODES(weather_code[k]) || SNOW_CODES(weather_code[k])));
+    if (i >= 0) text = sky(weather_code[i]) + ' from ' + hour12(+time[i].slice(11, 13));
+  }
+  return { temp: Math.round(data.current.temperature_2m), text };
+}
+const WEATHER_TIMEOUT_MS = 8000;
+let _briefTownOffline = false; // last geocode failed on the network (not "no such town"); fetchBriefWeather retries
+// Resolves to coordinates, or null when no town matches. A network failure throws, so it is not mistaken for "no match".
+async function geocodeTown(name) {
+  const r = await fetch('https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(name) + '&count=1', { signal: AbortSignal.timeout(WEATHER_TIMEOUT_MS) });
+  if (!r.ok) throw new Error('geocode ' + r.status);
+  const hit = ((await r.json()).results || [])[0];
+  return hit ? { lat: hit.latitude, lon: hit.longitude, name: hit.name } : null;
+}
+async function resolveBriefTown(town) {
+  let geo = null;
+  try { geo = town ? await geocodeTown(town) : null; _briefTownOffline = false; } catch { _briefTownOffline = true; }
+  const s = getState();
+  if (s.briefTown === town) { s.briefGeo = geo; persist(s); } // ignore a stale answer if the town changed meanwhile
+  return geo;
+}
+async function fetchBriefWeather() {
+  const b = getBriefSettings();
+  const geo = b.geo || (b.town ? await resolveBriefTown(b.town) : null);
+  if (!geo) return;
+  try {
+    const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=' + geo.lat + '&longitude=' + geo.lon +
+      '&current=temperature_2m,weather_code&hourly=weather_code&forecast_days=1&timezone=auto', { signal: AbortSignal.timeout(WEATHER_TIMEOUT_MS) });
+    if (!r.ok) return;
+    const { temp, text } = briefWeatherSummary(await r.json());
+    const s = getState();
+    if (s.briefTown !== b.town) return; // the town changed while this was in flight
+    s.briefWeather = { fetchedAt: Date.now(), temp, text };
+    persist(s);
+  } catch { /* offline: keep the last forecast */ }
+}
+async function setBriefTown(v) {
+  const town = String(v || '').trim();
+  const s = getState();
+  s.briefTown = town; s.briefGeo = null; s.briefWeather = null;
+  persist(s);
+  await resolveBriefTown(town);
+  refreshSettingsIfOpen();
+}
+function renderBriefWeather(s, now = Date.now()) {
+  const w = s.briefWeather;
+  if (!w || !getBriefSettings(s).geo) return '';
+  const stale = now - w.fetchedAt > 3600e3;
+  const when = new Date(w.fetchedAt);
+  const day = when.toDateString() === new Date(now).toDateString() ? '' : DAYS[when.getDay()] + ' ';
+  const label = stale ? ` (fetched ${day}${String(when.getHours()).padStart(2, '0')}:${String(when.getMinutes()).padStart(2, '0')})` : '';
+  return `<div class="brief-weather"><i class="ti ti-cloud" aria-hidden="true"></i> ${w.temp}°, ${escapeHtml(w.text)}${label}</div>`;
+}
+function renderBriefFocus(s) {
+  const items = getTodayFocus(s).filter(i => i.title);
+  if (!items.length) return briefSec("Today's focus", '<p class="muted">No plan</p>');
+  const line = (label, list) => list.length ? `<p>${label}: ${list.map(i => escapeHtml(i.title) + (i.overdue ? ' (overdue)' : '')).join(' · ')}</p>` : '';
+  return briefSec("Today's focus",
+    line('MIT', items.filter(i => i.slot === 'mit')) +
+    line('Then', items.filter(i => i.slot !== 'mit')));
+}
+function renderBriefDeepWork(s) {
+  const blocks = [1, 2].map(n => ({ n, l: ((s.dwLabel && s.dwLabel[n]) || '').trim() })).filter(b => b.l);
+  return blocks.length ? briefSec('Deep work', `<p>${blocks.map(b => 'Block ' + b.n + ': ' + escapeHtml(b.l)).join(' · ')}</p>`) : '';
+}
+function renderBriefHabits(s) {
+  return s.habitStreak > 0 ? briefSec('Habits', `<p>🔥 ${s.habitStreak}-day streak</p>`) : '';
+}
+function buildBrief(s = getState(), now = new Date()) {
+  return renderBriefMasthead(s, now) + renderBriefFocus(s) + renderBriefDeepWork(s) + renderBriefHabits(s);
+}
+async function openBrief() {
+  const body = document.getElementById('brief-body'), el = document.getElementById('brief');
+  const s = getState();
+  // A tap can land before render() refilled the slots after midnight. Saving moves the stored date to today,
+  // which would stop checkDayRollover from ever re-rendering, so draw the dashboard here too.
+  if (fillEmptySlots(s)) render(s);
+  body.innerHTML = buildBrief(s);
+  if (el.hidden) _briefOpener = document.activeElement;
+  el.hidden = false;
+  document.querySelector('.app').inert = true; // aria-modal: keep Tab inside the briefing
+  el.querySelector('.close-btn').focus();
+  await fetchBriefWeather();
+  if (!el.hidden) body.innerHTML = buildBrief(); // pick up the fresh forecast
+}
+let _briefOpener = null;
+function closeBrief() {
+  document.getElementById('brief').hidden = true;
+  document.querySelector('.app').inert = false;
+  if (_briefOpener && _briefOpener.focus) _briefOpener.focus();
+  _briefOpener = null;
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !document.getElementById('brief').hidden) closeBrief(); });
+// Tapping the briefing notification (ids 4000–4007) opens the page.
+function registerBriefTap() {
+  try {
+    nativeLN().addListener('localNotificationActionPerformed', ev => {
+      const id = ev && ev.notification && ev.notification.id;
+      if (BRIEF_ALL_IDS.includes(id)) openBrief();
+    });
+  } catch {}
+}
+
 /* ── INIT ── ─────────────────────────────────────── */
 const DAYS   = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -3120,12 +3287,14 @@ function checkDayRollover() {
       if (s.date && s.date !== getToday()) {
         const rolled = getState();
         render(rolled);
-        document.getElementById('br-input').value = '';
+        clearDayInputs();
         syncWaterSchedule();
         syncWindDownSchedule();
       }
     }
   } catch {}
+  syncSlotBadges(getState());
+  refreshTodoOverdue();
 }
 // Fire when the user switches back to this tab / PWA.
 document.addEventListener('visibilitychange', () => {
@@ -3152,7 +3321,7 @@ document.getElementById('dw-details').addEventListener('toggle', () => {
 if (isNative()) restoreFromNativeBackup().then(r => { if (r) { render(getState()); syncNativeReminders(); } });
 if (getState().focus && getState().focus.status === 'running') startFocusTick();
 render(getState());
-if (isNative()) syncNativeReminders();
+if (isNative()) { registerBriefTap(); syncNativeReminders(); }
 /* ── SERVICE WORKER ────────────────────────────────────────────── */
 // Native builds bundle the assets and use native notifications, so no SW there.
 if (!isNative() && 'serviceWorker' in navigator) {

@@ -4,7 +4,7 @@
 // See: https://github.com/smuelLuB/DailyDash/issues/6
 
 /* ── CACHE CONFIG ────────────────────────────────────────────────── */
-const CACHE_VERSION = 'v7';
+const CACHE_VERSION = 'v10';
 const CACHE_NAME = 'app-' + CACHE_VERSION;
 
 // Precached URLs — installed atomically on the install event.
@@ -143,11 +143,11 @@ self.addEventListener('message', (event) => {
     if (waterTimer) { clearTimeout(waterTimer); waterTimer = null; }
   }
 
-  if (event.data && (event.data.type === 'schedule-wind-down' || event.data.type === 'schedule-shutdown')) { // LEGACY: remove 'schedule-shutdown' after next release
+  if (event.data && event.data.type === 'schedule-wind-down') {
     swScheduleWindDown(event.data.nextFire, event.data.notificationOpts, event.data.windDownTime);
   }
 
-  if (event.data && (event.data.type === 'cancel-wind-down' || event.data.type === 'cancel-shutdown')) { // LEGACY: remove 'cancel-shutdown' after next release
+  if (event.data && event.data.type === 'cancel-wind-down') {
     if (windDownTimer) { clearTimeout(windDownTimer); windDownTimer = null; }
   }
 });
@@ -158,6 +158,8 @@ self.addEventListener('message', (event) => {
 // Cache-first for everything else (static assets, CDN) for speed +
 // offline resilience.
 self.addEventListener('fetch', (event) => {
+  // The weather API goes straight to the network: cache-first would freeze its answers.
+  if (new URL(event.request.url).hostname.endsWith('open-meteo.com')) return;
   if (event.request.mode === 'navigate') {
     event.respondWith(
       fetch(event.request).then((response) => {
