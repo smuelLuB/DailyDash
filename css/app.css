@@ -12,6 +12,7 @@
 :root {
   color-scheme: light dark; /* native controls (time picker, select) follow the scheme */
   /* backgrounds */
+  --nav-h: 114px;  /* page carousel: 94px arc window + 20px label, plus the safe-area inset */
   --bg:        #f8f8f7;
   --surface:   #ffffff;
   --surface-2: #f2f2f0;
@@ -125,7 +126,7 @@ body {
 
 /* ── LAYOUT ──────────────────────────────────────────────────── */
 .app  { min-height: 100dvh; padding-top: env(safe-area-inset-top, 0); }
-.dash { max-width: 480px; margin: 0 auto; padding: 1.5rem 1rem calc(env(safe-area-inset-bottom,0) + 4rem); }
+.dash { max-width: 480px; margin: 0 auto; padding: 1.5rem 1rem calc(var(--nav-h) + env(safe-area-inset-bottom,0) + 1rem); }
 
 /* ── TOP BAR ─────────────────────────────────────────────────── */
 .top-bar     { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 1.75rem; }
@@ -139,6 +140,25 @@ body {
 }
 .icon-btn:active { background: var(--surface-2); }
 .icon-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ── PAGE CAROUSEL ───────────────────────────────────────────── */
+.nav-carousel {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 28;
+  height: calc(var(--nav-h) + env(safe-area-inset-bottom, 0)); padding-bottom: env(safe-area-inset-bottom, 0);
+  background: var(--bg); border-top: 1px solid var(--border); touch-action: pan-y; user-select: none;
+}
+.nav-track { position: relative; height: 94px; clip-path: inset(-8px -8px -4px -8px); } /* icons leaving the arc slide out of sight below this edge */
+.nav-btn {
+  position: absolute; left: 0; top: 0; width: 44px; height: 44px; padding: 0; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center; font-size: 20px; cursor: pointer;
+  background: var(--surface); border: 1px solid var(--border); color: var(--text-secondary);
+  transition: transform 0.25s ease;
+}
+.nav-btn[hidden] { display: none; }
+.nav-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.nav-btn[aria-current="page"] { background: var(--accent-bg); border-color: var(--accent-border); color: var(--accent-text); }
+.nav-label { height: 20px; text-align: center; font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+@media (prefers-reduced-motion: reduce) { .nav-btn { transition: none; } }
 
 /* ── PROGRESS ────────────────────────────────────────────────── */
 .progress-wrap  { margin-bottom: 2rem; }
@@ -327,35 +347,10 @@ body {
 }
 .block-card.done .block-dot { background: var(--done); border-color: var(--done); color: var(--on-done); }
 
-/* ── WIND-DOWN ────────────────────────────────────────────────── */
-.wind-down-list { display: flex; flex-direction: column; gap: 10px; }
-.wd-row {
-  display: flex; align-items: center; gap: 12px;
-  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-  padding: 14px 16px; cursor: pointer; user-select: none;
-  width: 100%; font: inherit; text-align: left; color: inherit;
-  transition: transform 0.12s, background 0.15s, border-color 0.15s;
-}
-.wd-row:active { transform: scale(0.98); }
-.wd-row.done   { background: var(--done-bg); border-color: var(--done-border); }
-.wd-icon { font-size: 20px; color: var(--text-secondary); flex-shrink: 0; }
-.wd-row.done .wd-icon { color: var(--done); }
-.wd-text { flex: 1; font-size: 15px; color: var(--text); display: flex; flex-direction: column; gap: 2px; }
-.wd-status { font-size: 13px; color: var(--text-secondary); }
-.wd-row.done .wd-status { color: var(--done); }
-.wd-row.done .wd-text { color: var(--done); }
-.wd-dot  {
-  --check-size: 20px;
-  width: var(--check-size); height: var(--check-size); border-radius: 50%; border: 1.5px solid var(--border-strong);
-  display: flex; align-items: center; justify-content: center;
-  font-size: 11px; color: transparent; flex-shrink: 0;
-}
-.wd-row.done .wd-dot { background: var(--done); border-color: var(--done); color: var(--on-done); }
-
 /* Align the CENTERS of every right-aligned done-circle on one vertical
    axis: offset each by half the size difference vs the 20px reference,
    so a 24px circle shifts 2px right and a 16px circle shifts 2px left. */
-.mit-check, .br-check, .task-check, .block-dot, .wd-dot {
+.mit-check, .br-check, .task-check, .block-dot {
   margin-right: calc((var(--check-ref) - var(--check-size)) / 2);
 }
 
@@ -369,7 +364,7 @@ body {
 /* ── OVERLAY ─────────────────────────────────────────────────── */
 .overlay {
   position: fixed; inset: 0; background: rgba(0,0,0,0.35);
-  opacity: 0; pointer-events: none; transition: opacity 0.25s ease; z-index: 10;
+  opacity: 0; pointer-events: none; transition: opacity 0.25s ease; z-index: 30;
 }
 .overlay.open { opacity: 1; pointer-events: all; }
 
@@ -378,7 +373,7 @@ body {
   position: fixed; top: 0; right: 0; bottom: 0; width: min(380px, 92vw);
   background: var(--surface); border-left: 1px solid var(--border);
   transform: translateX(100%); transition: transform 0.3s ease;
-  z-index: 20; display: flex; flex-direction: column;
+  z-index: 40; display: flex; flex-direction: column;
 }
 .drawer.open { transform: translateX(0); }
 .drawer-header {
@@ -399,7 +394,7 @@ body {
 .brief[hidden] { display: none; }
 .brief-header { display: flex; align-items: center; gap: 12px; padding: calc(1.25rem + env(safe-area-inset-top,0)) 1.25rem 1rem; border-bottom: 1px solid var(--border); }
 .brief-title { flex: 1; font-size: 17px; font-weight: 600; color: var(--text); }
-.brief-body { flex: 1; overflow-y: auto; padding: 1.25rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom,0)); -webkit-overflow-scrolling: touch; }
+.brief-body { flex: 1; overflow-y: auto; padding: 1.25rem 1.25rem calc(var(--nav-h) + env(safe-area-inset-bottom,0) + 1rem); -webkit-overflow-scrolling: touch; }
 .brief-masthead { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; padding-bottom: 12px; border-bottom: 2px solid var(--border-strong); }
 .brief-date { font-size: 13px; font-weight: 700; letter-spacing: 0.06em; color: var(--text); }
 .brief-weather { font-size: 14px; color: var(--text-secondary); }
@@ -478,9 +473,6 @@ body {
 .mark-done-btn.done { background: var(--done); border-color: var(--done); color: var(--on-done); }
 
 /* ── WIND-DOWN SHEET ───────────────────────────────────────────── */
-.wd-steps { display: flex; justify-content: center; gap: 8px; margin-bottom: 1rem; }
-.wd-step-dot { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--border-strong); }
-.wd-step-dot.on { background: var(--accent); border-color: var(--accent); }
 .wd-step-heading {
   display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; min-height: 48px;
   background: none; border: none; padding: 4px 0 8px; cursor: pointer; text-align: left;
@@ -513,14 +505,14 @@ body {
 .wd-add #wd-add-save { flex: 0 0 auto; }
 .wd-add [hidden] { display: none; }
 .wd-nav { display: flex; gap: 10px; margin-top: 1rem; }
+.wd-block + .wd-block { margin-top: 1.5rem; }
 .wd-nav-btn {
   flex: 1; min-height: 48px; padding: 12px 16px; border-radius: var(--radius); cursor: pointer;
   background: var(--surface-2); border: 1px solid var(--border-strong); color: var(--text);
   font-family: var(--font); font-size: 15px; font-weight: 600;
 }
-.wd-nav-btn.primary { background: var(--accent-bg); border-color: var(--accent-border); color: var(--accent-text); }
 .wd-nav .mark-done-btn { min-height: 48px; }
-.wd-row:focus-visible, .wd-step-heading:focus-visible, .wd-nav-btn:focus-visible, .wd-nav .mark-done-btn:focus-visible, .wd-check input:focus-visible, .wd-item-del:focus-visible, .wd-add-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wd-step-heading:focus-visible, .wd-nav-btn:focus-visible, .wd-nav .mark-done-btn:focus-visible, .wd-check input:focus-visible, .wd-item-del:focus-visible, .wd-add-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* ── TO-DO PAGE ────────────────────────────────────────────────── */
 .section-title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -534,7 +526,7 @@ body {
 .todo-page[hidden] { display: none; }
 .todo-page {
   position: fixed; inset: 0; z-index: 5; overflow-y: auto; background: var(--bg); color: var(--text);
-  padding: calc(1rem + env(safe-area-inset-top, 0)) max(1.25rem, env(safe-area-inset-right, 0)) calc(2rem + env(safe-area-inset-bottom, 0)) max(1.25rem, env(safe-area-inset-left, 0));
+  padding: calc(1rem + env(safe-area-inset-top, 0)) max(1.25rem, env(safe-area-inset-right, 0)) calc(var(--nav-h) + env(safe-area-inset-bottom, 0) + 1rem) max(1.25rem, env(safe-area-inset-left, 0));
 }
 .todo-inner { max-width: 640px; margin: 0 auto; }
 .todo-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }

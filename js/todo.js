@@ -1,17 +1,8 @@
 // Full-screen to-do page and the add/edit task sheet.
 let _todoFilter = 'all'; // session only
 let _taskSheetId = null;
-// Full-screen pages (To-do, Habits): opening focuses the back button, closing returns focus to the button that opened it.
-function openPage(id) {
-  document.getElementById(id).hidden = false;
-  document.querySelector('#' + id + ' .todo-icon-btn').focus();
-}
-function closePage(id, openerId) {
-  document.getElementById(id).hidden = true;
-  document.getElementById(openerId).focus();
-}
-function openTodoPage() { openPage('todo-page'); renderTodoPage(); }
-function closeTodoPage() { closePage('todo-page', 'all-tasks-btn'); render(getState()); }
+function openTodoPage() { goTo('tasks'); }
+function closeTodoPage() { goTo('home'); }
 let _todoOverdueSig = '';
 const overdueSig = today => getTaskStore().tasks.filter(t => isOverdue(t, today)).map(t => t.id).join();
 function renderTodoPage() {

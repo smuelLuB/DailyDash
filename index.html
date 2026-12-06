@@ -49,9 +49,6 @@
         <button type="button" class="icon-btn" onclick="openDrawer('notes')" aria-label="Brain dump">
           <i class="ti ti-notes"></i>
         </button>
-        <button type="button" class="icon-btn" onclick="openBrief()" aria-label="Morning briefing">
-          <i class="ti ti-news"></i>
-        </button>
         <button type="button" class="icon-btn" onclick="openDrawer('settings')" aria-label="Settings">
           <i class="ti ti-settings"></i>
         </button>
@@ -163,18 +160,6 @@
       </details>
     </div>
 
-    <!-- WIND-DOWN -->
-    <div class="section">
-      <div class="section-title">Wind-down</div>
-      <div class="wind-down-list">
-        <button type="button" class="wd-row" id="wd-row" onclick="openDrawer('winddown')">
-          <i class="ti ti-moon wd-icon" aria-hidden="true"></i>
-          <div class="wd-text"><span class="wd-label">Wind-down</span><span class="wd-status" id="wd-status">Start when ready</span></div>
-          <div class="wd-dot" aria-hidden="true">✓</div>
-        </button>
-      </div>
-    </div>
-
     <button class="reset-btn" onclick="resetDay()">↺ Reset for new day</button>
   </div>
 </div>
@@ -188,6 +173,17 @@
       <button class="todo-icon-btn" onclick="openDrawer('task-add')" aria-label="Add a task"><i class="ti ti-plus" aria-hidden="true"></i></button>
     </div>
     <div id="todo-body"></div>
+  </div>
+</section>
+
+<!-- WIND-DOWN PAGE -->
+<section id="winddown-page" class="todo-page" hidden aria-label="Wind-down">
+  <div class="todo-inner">
+    <div class="todo-head">
+      <button class="todo-icon-btn" onclick="goTo('home')" aria-label="Back to dashboard"><i class="ti ti-arrow-left" aria-hidden="true"></i></button>
+      <h2 class="todo-heading">Wind-down</h2>
+    </div>
+    <div id="winddown-body"></div>
   </div>
 </section>
 
@@ -236,13 +232,19 @@
 </div>
 
 <!-- MORNING BRIEFING (full-screen, read-only) -->
-<div class="brief" id="brief" role="dialog" aria-modal="true" aria-label="Morning briefing" hidden>
+<section class="brief" id="brief" aria-label="Morning briefing" hidden>
   <div class="brief-header">
     <div class="brief-title">Morning briefing</div>
     <button class="close-btn" onclick="closeBrief()" aria-label="Close morning briefing"><i class="ti ti-x"></i></button>
   </div>
   <div class="brief-body" id="brief-body"></div>
-</div>
+</section>
+
+<!-- PAGE CAROUSEL (buttons built by renderNav from NAV_PAGES) -->
+<nav id="nav" class="nav-carousel" aria-label="Pages">
+  <div class="nav-track"></div>
+  <div class="nav-label" id="nav-label" aria-live="polite"></div>
+</nav>
 
 <!-- Plain scripts sharing one global scope (the inline onclick handlers need it). Order matters: main.js last. -->
 <script src="js/util.js"></script>
@@ -259,6 +261,7 @@
 <script src="js/settings.js"></script>
 <script src="js/reminders.js"></script>
 <script src="js/briefing.js"></script>
+<script src="js/nav.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

@@ -82,34 +82,26 @@ function renderBriefHabits(s) {
 function buildBrief(s = getState(), now = new Date()) {
   return renderBriefMasthead(s, now) + renderBriefFocus(s) + renderBriefDeepWork(s) + renderBriefHabits(s);
 }
-async function openBrief() {
+// goTo('brief') runs this: render the page, then swap in the forecast once it arrives.
+async function showBrief() {
   const body = document.getElementById('brief-body'), el = document.getElementById('brief');
-  checkDayRollover(); // a tap can land after midnight before the minute check: start the new day first
   const s = getState();
   if (fillEmptySlots(s)) render(s); // slots emptied since the last render (e.g. by the refresh button)
   body.innerHTML = buildBrief(s);
-  if (el.hidden) _briefOpener = document.activeElement;
-  el.hidden = false;
-  document.querySelector('.app').inert = true; // aria-modal: keep Tab inside the briefing
-  el.querySelector('.close-btn').focus();
   await fetchBriefWeather();
   if (!el.hidden) body.innerHTML = buildBrief(); // pick up the fresh forecast
 }
-let _briefOpener = null;
-function closeBrief() {
-  document.getElementById('brief').hidden = true;
-  document.querySelector('.app').inert = document.getElementById('drawer').classList.contains('open'); // a drawer below still holds the modal
-  if (_briefOpener && _briefOpener.focus) _briefOpener.focus();
-  _briefOpener = null;
-}
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && !document.getElementById('brief').hidden) closeBrief(); });
+function openBrief() { return goTo('brief'); }
+function closeBrief() { goTo('home'); }
 // Tapping the briefing notification (ids 4000–4007) opens the page; the "+250ml" button on a
 // water notification adds the quick-add amount (the plugin opens the app to run this).
 function registerBriefTap() {
   try {
     nativeLN().addListener('localNotificationActionPerformed', ev => {
       const id = ev && ev.notification && ev.notification.id;
+      if (BRIEF_ALL_IDS.includes(id) || id === 2000) { if (_drawerType) closeDrawer(); }
       if (BRIEF_ALL_IDS.includes(id)) openBrief();
+      else if (id === 2000) goTo('winddown');
       else if (ev.actionId === 'add-water') quickAddWater(getWaterQuickMl());
     });
   } catch {}

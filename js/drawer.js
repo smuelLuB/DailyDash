@@ -1,5 +1,5 @@
 // The drawer (a real modal), the brain dump and deep work block notes.
-let _drawerType = null, _wdStep = 0, _wdDay = null; // the open drawer's type (null when closed); the wind-down step on show; the day the sheet opened
+let _drawerType = null, _wdDay = null; // the open drawer's type (null when closed); the day the Wind-down page was shown
 function setDrawerBody(html) { document.getElementById('drawer-body').innerHTML = html; }
 
 function setDrawerHead(title, icon) {
@@ -10,17 +10,11 @@ function openDrawer(type, e, param) {
   if (e) e.stopPropagation();
   _drawerType = type;
   const drawer = document.getElementById('drawer');
-  if (!drawer.classList.contains('open')) _drawerOpener = document.activeElement;
+  if (!drawer.classList.contains('open')) { _drawerOpener = document.activeElement; navHistory('pushState', { page: currentPage(), drawer: true, pushed: !!(history.state && history.state.pushed) }, location.href); }
   drawer.inert = false; // before any branch focuses a field inside it
   if (type === 'water') {
     setDrawerHead('Water tracker', 'ti-droplet');
     setDrawerBody(buildWater());
-  } else if (type === 'winddown') {
-    const s = getState(), w = getWindDown(s), first = windDownSteps(s).findIndex(x => !x);
-    _wdStep = (param === 0 || param === 1) ? param : w.done ? 1 : first >= 0 ? first : w.step;
-    _wdDay = s.date;
-    setDrawerHead('Wind-down', 'ti-moon');
-    setDrawerBody(buildWindDown());
   } else if (type === 'dw-notes') {
     _dwDrawerBlock = param;
     setDrawerHead(blockName(getState(), param) + ' — details', 'ti-align-left');
@@ -53,9 +47,10 @@ function openDrawer(type, e, param) {
 let _drawerOpener = null;
 // aria-modal: keep Tab inside the drawer. The to-do and habits pages can open it too.
 function setPagesInert(on) {
-  document.querySelectorAll('.app, #todo-page, #habits-page').forEach(el => { el.inert = on; });
+  document.querySelectorAll('.app, .todo-page, #brief, #nav').forEach(el => { el.inert = on; });
 }
-function closeDrawer() {
+function closeDrawer(opts = {}) {
+  if (!opts.fromHistory && history.state && history.state.drawer && document.getElementById('drawer').classList.contains('open')) { _skipPop++; history.back(); } // drop the entry openDrawer pushed
   // Flush any pending text saves before closing the drawer.
   saveNotes.clear(); saveNotesNow();
   saveBrPrompt.clear();   flushBrPrompts();
@@ -66,12 +61,10 @@ function closeDrawer() {
   document.getElementById('drawer').classList.remove('open');
   document.getElementById('drawer').inert = true;
   setPagesInert(false);
-  if (!document.getElementById('brief').hidden) document.querySelector('.app').inert = true; // briefing still open above
-  else {
-    // A rebuilt list drops the opener; fall back to the open page's back button.
-    const to = _drawerOpener && _drawerOpener.isConnected ? _drawerOpener : document.querySelector('.todo-page:not([hidden]) .todo-icon-btn');
-    if (to && to.focus) to.focus({ preventScroll: true });
-  }
+  if (currentPage() !== 'home') document.querySelector('.app').inert = true;
+  // A rebuilt list drops the opener; fall back to the open page's back button.
+  const to = _drawerOpener && _drawerOpener.isConnected ? _drawerOpener : document.querySelector('.todo-page:not([hidden]) .todo-icon-btn');
+  if (to && to.focus) to.focus({ preventScroll: true });
   _drawerOpener = null;
   render(getState()); // the dashboard status follows whatever the sheet changed
 }

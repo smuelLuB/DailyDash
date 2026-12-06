@@ -26,10 +26,12 @@ window.addEventListener('pagehide', flushPendingSaves);
 function clearDayInputs() { ['br-input','dw-name-1','dw-name-2'].forEach(id => { document.getElementById(id).value = ''; }); [1, 2].forEach(labelBlockCheck); }
 // What follows any new day (midnight rollover or the Reset button): fresh screen, emptied inputs, re-armed reminders.
 function afterNewDay() {
-  if (_drawerType === 'winddown') closeDrawer(); // its buttons would act on the new day; closing files last night's text first
+  _dwDrawerBlock = null; // its note belongs to the old day
+  if (_drawerType && _drawerType !== 'settings') closeDrawer(); // its buttons would act on the new day; closing files typed text first
   const s = getState();
   persist(s); // saved once, so later reads stop rebuilding the day
   render(s);
+  goTo('home', { restore: true }); // a page left open is yesterday's
   clearDayInputs();
   syncReminders();
 }
@@ -95,11 +97,6 @@ function render(s) {
     document.getElementById('dw-note-btn-'+n).classList.toggle('has-note', hasNote);
     document.getElementById('dw-start-'+n).setAttribute('aria-label', 'Start focus timer for ' + blockName(s, n));
   });
-  // wind-down — Reset and Empty your head
-  const wd = getWindDown(s);
-  document.getElementById('wd-row').classList.toggle('done', wd.done);
-  const wdSteps = windDownSteps(s).filter(Boolean).length;
-  document.getElementById('wd-status').textContent = wd.done ? 'Done' : wdSteps ? wdSteps + ' of 2' : 'Start when ready';
   updateFocusPill(s.focus);
   updateProgress(s, slotStore);
 }

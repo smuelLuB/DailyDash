@@ -1,7 +1,7 @@
 // Habits page and the editable habit cards.
 function toggleNested(obj, key) { const s=getState(); s[obj][key]=!s[obj][key]; persist(s); render(s); if (s[obj][key]) pulseCheck(document.querySelector({habits:'#hab-'+key+' .check-circle',dw:'#dw-'+key+' .block-dot'}[obj])); }
-function openHabitsPage() { openPage('habits-page'); }
-function closeHabitsPage() { closePage('habits-page', 'all-habits-btn'); }
+function openHabitsPage() { goTo('habits'); }
+function closeHabitsPage() { goTo('home'); }
 
 // Custom habit cards sit before the "+" card; the "+" card hides once the cap is reached.
 function renderCustomHabits(s) {
