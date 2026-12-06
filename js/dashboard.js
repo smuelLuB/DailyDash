@@ -26,7 +26,10 @@ window.addEventListener('pagehide', flushPendingSaves);
 function clearDayInputs() { ['br-input','dw-name-1','dw-name-2'].forEach(id => { document.getElementById(id).value = ''; }); [1, 2].forEach(labelBlockCheck); }
 // What follows any new day (midnight rollover or the Reset button): fresh screen, emptied inputs, re-armed reminders.
 function afterNewDay() {
-  render(getState());
+  if (_drawerType === 'winddown') closeDrawer(); // its buttons would act on the new day; closing files last night's text first
+  const s = getState();
+  persist(s); // saved once, so later reads stop rebuilding the day
+  render(s);
   clearDayInputs();
   syncReminders();
 }

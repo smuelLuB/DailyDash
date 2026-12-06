@@ -259,8 +259,9 @@ async function toggleBrief() {
   }
   // Only the Android app sends this notification, so the web build has nothing to ask permission for.
   if (isNative() && !await ensureNotificationPermission()) { setDrawerBody(buildSettings()); return; }
-  s.briefEnabled = true;
-  persist(s);
+  const now = getState(); // re-read: the state may have changed while the dialog was open
+  now.briefEnabled = true;
+  persist(now);
   setDrawerBody(buildSettings());
   await reminders.scheduleBrief();
 }

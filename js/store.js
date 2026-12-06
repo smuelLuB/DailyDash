@@ -144,6 +144,7 @@ function storeRaw(key, value) {
   if (bar) bar.hidden = !Object.keys(_unsaved).length;
 }
 function writeKey(key, obj) {
+  if (_nativeRestore) return; // a save now would replace the backup about to come back
   const value = JSON.stringify(obj);
   storeRaw(key, value);
   backupToNative(key, value);
@@ -169,33 +170,24 @@ function persistBrLog(log) { writeKey(BRLOG_KEY, log); }
 const TASKS_KEY = 'adhd_dashboard_tasks_v1';
 
 const STORE_KEYS = [KEY, BRLOG_KEY, TASKS_KEY];
-let _nativeRestore = null; // while a restore is pending, backups pause so a fresh empty state can't overwrite the saved copy
+let _nativeRestore = null; // while a restore is pending, writeKey saves nothing, so a fresh empty state can't overwrite the saved copy
 function backupToNative(key, value) {
   if (!isNative()) return;
-  if (_nativeRestore) return;
   try { Promise.resolve(window.Capacitor.Plugins.Preferences.set({ key, value })).catch(() => {}); } catch {}
 }
-// Restores all keys only when localStorage has none of them (e.g. WebView storage was wiped). True if anything came back.
+// Restores every key when localStorage has none of them (e.g. WebView storage was wiped), else only the unreadable ones,
+// so the next save can't back an empty replacement up over the good copy. True if anything came back.
 async function restoreFromNativeBackup() {
   if (!isNative()) return false;
-  // An unreadable tasks key is treated as missing, so the backup can refill it instead of being overwritten by the next add.
-  const tasksBad = readKey(TASKS_KEY) === null;
-  if (!tasksBad && STORE_KEYS.some(k => localStorage.getItem(k) !== null)) return false;
-  if (tasksBad) localStorage.removeItem(TASKS_KEY);
+  const bad = STORE_KEYS.filter(k => readKey(k) === null);
+  const keys = STORE_KEYS.every(k => localStorage.getItem(k) === null) ? STORE_KEYS : bad;
+  if (!keys.length) return false;
   _nativeRestore = (async () => {
     const P = window.Capacitor.Plugins.Preferences;
-    const backups = {};
     let restored = false;
-    for (const key of STORE_KEYS) {
+    for (const key of keys) {
       const { value } = await P.get({ key });
-      backups[key] = value;
-      // Only fill a key still empty: anything the user wrote while we waited is kept.
-      if (value != null && storedRaw(key) === null) { storeRaw(key, value); restored = true; }
-    }
-    // Writes made during the restore were not mirrored (backups pause), so mirror them now.
-    for (const key of STORE_KEYS) {
-      const cur = storedRaw(key);
-      if (cur !== null && cur !== backups[key]) { try { await P.set({ key, value: cur }); } catch { /* backup is best-effort */ } }
+      if (value != null) { storeRaw(key, value); restored = true; }
     }
     return restored;
   })();

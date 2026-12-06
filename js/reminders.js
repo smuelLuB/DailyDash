@@ -308,8 +308,9 @@ async function toggleReminder(kind) {
     return;
   }
   if (!await ensureNotificationPermission()) { setDrawerBody(buildSettings()); return; }
-  s[d.on] = true;
-  const sync = rescheduleReminder(kind, s); // persists synchronously, schedules async
+  const now = getState(); // re-read: the state may have changed while the dialog was open
+  now[d.on] = true;
+  const sync = rescheduleReminder(kind, now); // persists synchronously, schedules async
   scheduleSettingsRefresh(4000);
   setDrawerBody(buildSettings());
   await sync;

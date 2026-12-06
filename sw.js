@@ -4,7 +4,7 @@
 // See: https://github.com/smuelLuB/DailyDash/issues/6
 
 /* ── CACHE CONFIG ────────────────────────────────────────────────── */
-const CACHE_VERSION = 'v23';
+const CACHE_VERSION = 'v24';
 const CACHE_NAME = 'app-' + CACHE_VERSION;
 
 // Precached URLs (also listed in sync-deploy.sh and native/copy-web.js) — installed atomically on the install event.

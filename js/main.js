@@ -43,10 +43,11 @@ document.getElementById('dw-details').addEventListener('toggle', () => {
 
 // Resume a focus session that was running when the page was last open
 // Native: decide on a restore before anything else can write fresh state (synchronous check, async fill).
-if (isNative()) restoreFromNativeBackup().then(r => { if (r) { render(getState()); syncNativeReminders(); } });
+// The notification tap handler waits for the restore, so a "+250ml" tap that cold-starts the app lands on the restored day.
+if (isNative()) restoreFromNativeBackup().then(r => { registerBriefTap(); if (r) { render(getState()); syncNativeReminders(); } });
 if (getState().focus && getState().focus.status === 'running') startFocusTick();
 render(getState());
-if (isNative()) { registerBriefTap(); syncNativeReminders(); }
+if (isNative()) syncNativeReminders();
 // Native builds bundle the assets and use native notifications, so no SW there.
 if (!isNative() && 'serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});

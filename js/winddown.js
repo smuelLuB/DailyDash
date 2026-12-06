@@ -66,6 +66,7 @@ function refreshWindDownSheet() {
   if (el) el.focus({ preventScroll: true });
 }
 function wdGo(n) {
+  if (checkDayRollover()) return; // past midnight: the sheet closes instead of showing the new day's empty journal
   flushBrPrompts(); _wdStep = n; setWindDownStep(n); // setWindDownStep rebuilds the sheet
   wdFocusReset(n ? 'bp-loops' : 'wd-heading');
 }
@@ -95,6 +96,7 @@ function resetAddKey(e) {
   else if (e.key === 'Escape') { e.preventDefault(); hideResetAdd(); }
 }
 function finishFromSheet() {
+  if (checkDayRollover()) return; // past midnight: the sheet closes instead of marking the new day done
   flushBrPrompts();
   finishWindDown();
   if (getWindDown(getState()).done) closeDrawer();
