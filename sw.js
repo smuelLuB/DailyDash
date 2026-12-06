@@ -4,10 +4,10 @@
 // See: https://github.com/smuelLuB/DailyDash/issues/6
 
 /* ── CACHE CONFIG ────────────────────────────────────────────────── */
-const CACHE_VERSION = 'v10';
+const CACHE_VERSION = 'v23';
 const CACHE_NAME = 'app-' + CACHE_VERSION;
 
-// Precached URLs — installed atomically on the install event.
+// Precached URLs (also listed in sync-deploy.sh and native/copy-web.js) — installed atomically on the install event.
 // If any URL fails the whole install aborts and the old SW keeps serving.
 //
 // The CDN font URLs below mirror the @font-face src declarations in
@@ -16,6 +16,22 @@ const CACHE_NAME = 'app-' + CACHE_VERSION;
 const PRECACHE_URLS = [
   './',
   './index.html',
+  './css/app.css',
+  './js/util.js',
+  './js/store.js',
+  './js/tasks.js',
+  './js/journal.js',
+  './js/winddown.js',
+  './js/todo.js',
+  './js/habits.js',
+  './js/dashboard.js',
+  './js/drawer.js',
+  './js/water.js',
+  './js/focus.js',
+  './js/settings.js',
+  './js/reminders.js',
+  './js/briefing.js',
+  './js/main.js',
   './manifest.json',
   './sw.js',
   './icon-192.png',
@@ -48,119 +64,38 @@ self.addEventListener('activate', (event) => {
 });
 
 /* ── MESSAGES — notification pipeline ──────────────────────────────── */
-let waterTimer = null;
-let waterNotificationOpts = null;
-let windDownTimer = null;
-let windDownNotificationOpts = null;
+// The page owns every timing rule: it sends the fire times, and this only walks the list (best-effort: the
+// browser may stop the worker; the page re-sends on open).
+const swTimers = {};
+const SW_KINDS = { 'schedule-water': 'water', 'cancel-water': 'water', 'schedule-wind-down': 'windDown', 'cancel-wind-down': 'windDown' };
 
-// Settings sent by the page; defaults cover messages from an older page.
-let waterSettings = { intervalMin: 90, windDownTime: '21:00' };
-let windDownTime = '21:00';
-
-function swHM(hhmm) {
-  return /^([01]\d|2[0-3]):[0-5]\d$/.test(hhmm) ? hhmm.split(':').map(Number) : [21, 0];
-}
-
-// Mirrors calculateNextFire and waterDailyTimes in index.html. Windows run 09:00 → wind-down;
-// a wind-down at or before 09:00 is after midnight (end shifted by 1440 minutes).
-function swNextFireTime(from, intervalMin, windDownTime) {
-  const step = [30, 45, 60, 90, 120].includes(intervalMin) ? intervalMin : 90;
-  const [eh, em] = swHM(windDownTime);
-  let windowEnd = eh * 60 + em;
-  if (windowEnd <= 9 * 60) windowEnd += 1440;
-  const times = [];
-  for (let t = 9 * 60; t < windowEnd; t += step) times.push(t);
-  const d = new Date(from);
-  for (let dayOffset = -1; dayOffset <= 1; dayOffset++) {
-    const base = new Date(d); base.setDate(base.getDate() + dayOffset); base.setHours(0, 0, 0, 0);
-    for (const t of times) {
-      const slot = new Date(base); slot.setHours(0, t, 0, 0);
-      if (slot > d) return slot.getTime();
-    }
-  }
-}
-
-function swScheduleWater(nextFireISO, opts, settings) {
-  if (waterTimer) { clearTimeout(waterTimer); waterTimer = null; }
-  if (opts) waterNotificationOpts = opts;
-  if (settings && settings.intervalMin) waterSettings = settings;
-
-  const fireAt = new Date(nextFireISO).getTime();
-  const delay = Math.max(0, fireAt - Date.now());
-
-  waterTimer = setTimeout(() => {
-    self.registration.showNotification('DailyDash', waterNotificationOpts || {
-      body: 'Time to hydrate! 💧',
-      vibrate: [300, 150, 300],
-      requireInteraction: true,
-      icon: './icon-192.png',
-      tag: 'water-reminder',
-    }).catch(() => {});
-
-    // Reschedule the next slot
-    const next = swNextFireTime(Date.now(), waterSettings.intervalMin, waterSettings.windDownTime);
-    // Keep chaining through midnight; stop only at the start of a new 09:00 window (the page resyncs on open).
-    const nextDate = new Date(next);
-    if (!(nextDate.getHours() === 9 && nextDate.getMinutes() === 0)) {
-      swScheduleWater(nextDate.toISOString());
-    }
-  }, delay);
-}
-
-function swScheduleWindDown(nextFireISO, opts, time) {
-  if (windDownTimer) { clearTimeout(windDownTimer); windDownTimer = null; }
-  if (opts) windDownNotificationOpts = opts;
-  if (time) windDownTime = time;
-
-  const fireAt = new Date(nextFireISO).getTime();
-  const delay = Math.max(0, fireAt - Date.now());
-
-  windDownTimer = setTimeout(() => {
-    self.registration.showNotification('DailyDash', windDownNotificationOpts || {
-      body: 'Time to wind down — tidy up, review, and plan for tomorrow 🌙',
-      vibrate: [200, 200, 200, 200],
-      requireInteraction: true,
-      icon: './icon-192.png',
-      tag: 'wind-down-reminder',
-    }).catch(() => {});
-
-    // Reschedule for same time tomorrow
-    const next = new Date();
-    const [h, m] = swHM(windDownTime);
-    next.setDate(next.getDate() + 1);
-    next.setHours(h, m, 0, 0);
-    swScheduleWindDown(next.toISOString());
-  }, delay);
+function swSchedule(kind, fireTimes, opts) {
+  clearTimeout(swTimers[kind]);
+  const [next, ...rest] = fireTimes || [];
+  if (!next) return;
+  swTimers[kind] = setTimeout(() => {
+    self.registration.showNotification('DailyDash', opts).catch(() => {});
+    swSchedule(kind, rest, opts);
+  }, Math.max(0, new Date(next).getTime() - Date.now()));
 }
 
 self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'schedule-water') {
-    swScheduleWater(event.data.nextFire, event.data.notificationOpts,
-      { intervalMin: event.data.intervalMin, windDownTime: event.data.windDownTime });
-  }
-
-  if (event.data && event.data.type === 'cancel-water') {
-    if (waterTimer) { clearTimeout(waterTimer); waterTimer = null; }
-  }
-
-  if (event.data && event.data.type === 'schedule-wind-down') {
-    swScheduleWindDown(event.data.nextFire, event.data.notificationOpts, event.data.windDownTime);
-  }
-
-  if (event.data && event.data.type === 'cancel-wind-down') {
-    if (windDownTimer) { clearTimeout(windDownTimer); windDownTimer = null; }
-  }
+  const msg = event.data, kind = msg && SW_KINDS[msg.type];
+  if (!kind) return;
+  if (msg.type.startsWith('schedule-')) swSchedule(kind, msg.fireTimes, msg.notificationOpts);
+  else clearTimeout(swTimers[kind]);
 });
 
 /* ── FETCH ──────────────────────────────────────────────────────── */
-// Network-first for navigation (HTML pages) so deploys take effect
-// immediately — no cache-version bump needed for content changes.
-// Cache-first for everything else (static assets, CDN) for speed +
-// offline resilience.
+// Network-first for the page and its own code (index.html, css/, js/) so a deploy shows at once and the
+// HTML never runs with an older cached script. Cache-first for everything else (icons, fonts, CDN) for
+// speed + offline resilience, so bump CACHE_VERSION whenever any shipped file changes.
 self.addEventListener('fetch', (event) => {
+  const url = new URL(event.request.url);
   // The weather API goes straight to the network: cache-first would freeze its answers.
-  if (new URL(event.request.url).hostname.endsWith('open-meteo.com')) return;
-  if (event.request.mode === 'navigate') {
+  if (url.hostname.endsWith('open-meteo.com')) return;
+  const appCode = url.origin === self.location.origin && /\/(js|css)\/[^/]+\.(js|css)$/.test(url.pathname);
+  if (event.request.mode === 'navigate' || appCode) {
     event.respondWith(
       fetch(event.request).then((response) => {
         if (response && response.status === 200) {
