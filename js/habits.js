@@ -1,5 +1,5 @@
 // Habits page and the editable habit cards.
-function toggleNested(obj, key) { const s=getState(); s[obj][key]=!s[obj][key]; persist(s); render(s); if (s[obj][key]) pulseCheck(document.querySelector({habits:'#hab-'+key+' .check-circle',dw:'#dw-'+key+' .block-dot'}[obj])); }
+function toggleNested(obj, key) { const s=getState(); s[obj][key]=!s[obj][key]; persist(s); render(s); if (s[obj][key]) pulseCheck(document.querySelector({habits:'#hab-'+key+' .check-circle'}[obj])); }
 function openHabitsPage() { goTo('habits'); }
 function closeHabitsPage() { goTo('home'); }
 

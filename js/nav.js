@@ -3,11 +3,14 @@ const NAV_PAGES = [
   { id: 'home', label: 'Home', icon: 'ti-home' },
   { id: 'tasks', label: 'Tasks', icon: 'ti-list-check' },
   { id: 'habits', label: 'Habits', icon: 'ti-checks' },
+  { id: 'people', label: 'People', icon: 'ti-users' },
+  { id: 'library', label: 'Library', icon: 'ti-books' },
+  { id: 'work', label: 'Work', icon: 'ti-pencil' },
   { id: 'winddown', label: 'Wind-down', icon: 'ti-moon' },
   { id: 'brief', label: 'Briefing', icon: 'ti-news' },
 ];
-const PAGE_EL = { tasks: 'todo-page', habits: 'habits-page', winddown: 'winddown-page', brief: 'brief' };
-const PAGE_LINK = { tasks: 'all-tasks-btn', habits: 'all-habits-btn' }; // dashboard link that opens the page
+const PAGE_EL = { tasks: 'todo-page', habits: 'habits-page', people: 'people-page', library: 'library-page', work: 'work-page', winddown: 'winddown-page', brief: 'brief' };
+const PAGE_LINK = { tasks: 'tasks-title-btn', habits: 'habits-title-btn', work: 'work-title-btn' }; // dashboard section title that opens the page
 const _onPageShown = []; // (page) => void hooks, run after every goTo
 let _homeOpener = null;
 function getPage(s) { return s && NAV_PAGES.some(p => p.id === s.page) ? s.page : 'home'; }
@@ -23,6 +26,7 @@ function goTo(page, opts = {}) {
   if (!opts.restore) checkDayRollover(); // a tap can land after midnight: start the new day first (it goes Home)
   const from = currentPage();
   if (from === 'home' && page !== 'home') _homeOpener = document.activeElement;
+  if (from === 'work' && page !== 'work') _workSwapId = null;
   if (from === 'winddown' && page !== 'winddown') { flushBrPrompts(); document.getElementById('winddown-body').innerHTML = ''; } // stale fields must not be saved into a later day
   Object.values(PAGE_EL).forEach(id => { const el = document.getElementById(id); if (el) el.hidden = true; });
   const el = document.getElementById(PAGE_EL[page]);
@@ -33,6 +37,9 @@ function goTo(page, opts = {}) {
   if (((readKey(KEY) || {}).page || 'home') !== page) { s.page = page; persist(s); } // compare with storage: a rolled-over day is not saved yet
   let built;
   if (page === 'tasks') renderTodoPage();
+  else if (page === 'people') renderPeoplePage();
+  else if (page === 'work') renderWorkPage();
+  else if (page === 'library') renderLibraryPage();
   else if (page === 'brief') built = showBrief();
   else if (page === 'winddown' && typeof refreshWindDownPage === 'function') refreshWindDownPage();
   else if (page === 'home' && from !== 'home') render(getState()); // the dashboard follows what the page changed
@@ -65,7 +72,7 @@ function navWrapIndex(index, length) {
 
 function navCircularOffset(index, selectedIndex, length) {
   let offset = navWrapIndex(index - selectedIndex, length);
-  if (offset > length / 2) offset -= length;
+  if (offset >= length / 2) offset -= length;
   return offset;
 }
 

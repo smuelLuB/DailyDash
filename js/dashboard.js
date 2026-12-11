@@ -6,10 +6,6 @@ const save = debounce(saveNow, 300);
 function saveNow() {
   const s = getState();
   s.br  = document.getElementById('br-input').value;
-  s.dwLabel = {
-    1: document.getElementById('dw-name-1').value,
-    2: document.getElementById('dw-name-2').value,
-  };
   persist(s);
   updateProgress(s);
 }
@@ -17,16 +13,15 @@ function saveNow() {
 function flushPendingSaves() {
   if (_nativeRestore) return; // a write now would stop the backup from being restored
   checkDayRollover(); // after midnight: clear yesterday's inputs before they are saved into today
-  saveNow(); saveNotesNow(); flushBrPrompts(); if (_dwDrawerBlock) saveDwNotesNow(_dwDrawerBlock);
+  saveNow(); saveNotesNow(); flushBrPrompts();
 }
 // Android never fires beforeunload when the app is swiped away; pagehide and hidden do fire.
 window.addEventListener('pagehide', flushPendingSaves);
 
 // render() only fills these when empty, so a new day must clear them or saveNow() writes yesterday's text back.
-function clearDayInputs() { ['br-input','dw-name-1','dw-name-2'].forEach(id => { document.getElementById(id).value = ''; }); [1, 2].forEach(labelBlockCheck); }
+function clearDayInputs() { document.getElementById('br-input').value = ''; }
 // What follows any new day (midnight rollover or the Reset button): fresh screen, emptied inputs, re-armed reminders.
 function afterNewDay() {
-  _dwDrawerBlock = null; // its note belongs to the old day
   if (_drawerType && _drawerType !== 'settings') closeDrawer(); // its buttons would act on the new day; closing files typed text first
   const s = getState();
   persist(s); // saved once, so later reads stop rebuilding the day
@@ -48,11 +43,6 @@ function resetDay() {
 function setCardDone(card, done) {
   card.classList.toggle('done', done);
   card.querySelector('.check-circle, .block-dot').setAttribute('aria-checked', String(done));
-}
-const blockName = (s, n) => (s.dwLabel && s.dwLabel[n]) || 'Block ' + n;
-function labelBlockCheck(n) {
-  const name = document.getElementById('dw-name-' + n).value.trim() || 'Block ' + n;
-  document.querySelector('#dw-' + n + ' .block-dot').setAttribute('aria-label', 'Deep work ' + name);
 }
 function render(s) {
   document.documentElement.dataset.done = getDoneColor(s);
@@ -81,22 +71,8 @@ function render(s) {
     (i === 0 ? document.getElementById('mit-row') : titleEl.closest('.task-row')).classList.toggle('done-state', done);
   });
   syncSlotBadges(s, slotStore);
-  // deep work — collapse/expand
-  const dwDetails = document.getElementById('dw-details');
-  if (dwDetails) {
-    if (s.dwCollapsed === false) dwDetails.setAttribute('open', '');
-    else dwDetails.removeAttribute('open');
-  }
-  // deep work — block cards
-  [1,2].forEach(n => {
-    setCardDone(document.getElementById('dw-'+n), !!s.dw[n]);
-    const nameEl = document.getElementById('dw-name-'+n);
-    if (s.dwLabel && s.dwLabel[n] && !nameEl.value) nameEl.value = s.dwLabel[n];
-    labelBlockCheck(n);
-    const hasNote = !!(s.dwNotes && s.dwNotes[n] && s.dwNotes[n].trim());
-    document.getElementById('dw-note-btn-'+n).classList.toggle('has-note', hasNote);
-    document.getElementById('dw-start-'+n).setAttribute('aria-label', 'Start focus timer for ' + blockName(s, n));
-  });
+  fillWorkSlots(s, slotStore);
+  renderHomeWork(s, slotStore);
   updateFocusPill(s.focus);
   updateProgress(s, slotStore);
 }
@@ -105,7 +81,7 @@ function updateProgress(s, store = getTaskStore()) {
   const checks = [
     ...getStreakHabits(s).map(k => s.habits[k]),
     s.brDone, slots > 0, slots > 1, slots > 2,
-    s.dw[1], s.dw[2],
+    ...workChecks(s, store),
     getWindDown(s).done,
   ];
   const done  = checks.filter(Boolean).length;

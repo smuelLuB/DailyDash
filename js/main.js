@@ -33,14 +33,6 @@ document.addEventListener('visibilitychange', () => {
 // Also poll gently — catches midnight while the page is open & visible.
 setInterval(checkDayRollover, 60_000);
 
-// Persist deep work collapse state on toggle
-document.getElementById('dw-details').addEventListener('toggle', () => {
-  const s = getState();
-  const details = document.getElementById('dw-details');
-  s.dwCollapsed = !details.open;
-  persist(s);
-});
-
 // Resume a focus session that was running when the page was last open
 // Native: decide on a restore before anything else can write fresh state (synchronous check, async fill).
 // The notification tap handler waits for the restore, so a "+250ml" tap that cold-starts the app lands on the restored day.

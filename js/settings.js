@@ -74,7 +74,7 @@ function buildSettings() {
   const toastActive = Date.now() < _settingsToastUntil;
   const r = getReminderSettings(s);
   const windDownClock = formatClock(r.windDownTime);
-  const b = getBriefSettings(s);
+  const b = getBriefSettings(s), pp = getPeopleSettings(s);
 
   let note = '';
   if (perm === 'denied') {
@@ -160,7 +160,23 @@ function buildSettings() {
         </label>
       </div>
     </div>
-    ${note}`) + section('habits', 'Habits', `
+    ${note}`) + section('people', 'People', `
+    <div class="settings-row">
+      <div class="settings-info">
+        <div class="settings-label">Upcoming dates reminder</div>
+        <div class="settings-sub" id="people-sub">${!isNative() ? 'The notification works in the Android app.' : pp.enabled ? `Daily at ${formatClock(pp.time)} while a date is ${pp.daysBefore} days away or less` : 'Off. Days before also sets the Briefing and the People card highlight.'}</div>
+        <label class="settings-control">Days before
+          <input type="number" id="people-days-input" value="${pp.daysBefore}" min="1" max="60" inputmode="numeric" onchange="setPeopleDaysBefore(this.value)" aria-label="Days before">
+          </label>
+        ${pp.enabled ? `<label class="settings-control">Time
+          <input type="time" id="people-time-input" value="${pp.time}" onchange="setPeopleTime(this.value)" aria-label="People reminder time">
+          </label>` : ''}
+      </div>
+      <button type="button" class="toggle${pp.enabled ? ' on' : ''}" id="people-toggle"
+           onclick="togglePeopleReminder()" role="switch" aria-checked="${pp.enabled}"
+           aria-label="People reminder toggle"></button>
+    </div>
+    ${isNative() && pp.enabled && perm !== 'granted' ? note : ''}`) + section('habits', 'Habits', `
     <div class="settings-row">
       <div class="settings-info">
         <div class="settings-sub">Your streak goes up by one each day that every habit ticked below is done. Only habits count — tasks, deep work and wind-down don't. Miss a day and it starts again from 0. Unticked habits also drop out of the progress bar.</div>
@@ -288,5 +304,35 @@ async function setBriefTown(v) {
   s.briefTown = town; s.briefGeo = null; s.briefWeather = null;
   persist(s);
   await resolveBriefTown(town);
+  refreshSettingsIfOpen();
+}
+
+// People reminder (Settings → People): the booking itself is reminders.schedulePeople.
+async function togglePeopleReminder() {
+  clearSettingsToast();
+  const s = getState();
+  if (!s.peopleEnabled && isNative() && !await ensureNotificationPermission()) { setDrawerBody(buildSettings()); return; }
+  const now = getState(); // re-read: the state may have changed while the dialog was open
+  now.peopleEnabled = !s.peopleEnabled;
+  persist(now);
+  setDrawerBody(buildSettings());
+  await reminders.schedulePeople({ force: true });
+}
+async function setPeopleDaysBefore(n) {
+  n = Number(n);
+  if (!Number.isInteger(n) || n < 1 || n > 60) { refreshSettingsIfOpen(); return; } // put the old value back
+  const s = getState();
+  s.peopleDaysBefore = n;
+  persist(s);
+  if (currentPage() === 'people') renderPeoplePage(); // the "soon" highlight uses it
+  await reminders.schedulePeople({ force: true });
+  refreshSettingsIfOpen();
+}
+async function setPeopleTime(hhmm) {
+  if (getPeopleSettings({ peopleTime: hhmm }).time !== hhmm) { refreshSettingsIfOpen(); return; }
+  const s = getState();
+  s.peopleTime = hhmm;
+  persist(s);
+  await reminders.schedulePeople({ force: true });
   refreshSettingsIfOpen();
 }

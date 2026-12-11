@@ -22,6 +22,17 @@ function getBriefSettings(s = getState()) {
   const geo = g && typeof g.lat === 'number' && typeof g.lon === 'number' ? g : null;
   return { enabled: !!s.briefEnabled, time, h, m, weekends: s.briefWeekends !== false, town: typeof s.briefTown === 'string' ? s.briefTown : '', geo };
 }
+/* People page reminder settings (Settings → People). Kept through rollover and resetDay via peopleKeep. */
+const DEFAULT_PEOPLE_TIME = '09:00';
+function getPeopleSettings(s = getState()) {
+  const time = HHMM_RE.test(s.peopleTime) ? s.peopleTime : DEFAULT_PEOPLE_TIME;
+  const [h, m] = time.split(':').map(Number);
+  return { enabled: !!s.peopleEnabled, daysBefore: intIn(s.peopleDaysBefore, 1, 60, 7), time, h, m };
+}
+function peopleKeep(s) {
+  const p = getPeopleSettings(s);
+  return { peopleEnabled: p.enabled, peopleDaysBefore: p.daysBefore, peopleTime: p.time };
+}
 function briefKeep(s) {
   const b = getBriefSettings(s);
   return { briefEnabled: b.enabled, briefTime: b.time, briefWeekends: b.weekends, briefTown: b.town, briefGeo: b.geo, briefWeather: s.briefWeather || null };
@@ -98,7 +109,7 @@ function freshDay(s, today, habitStreak) {
   const promptDate = s.brPromptDate || s.date || today;
   const keepPrompts = promptDate === today;
   if (!keepPrompts) archiveBrPrompts(s.brPrompts, promptDate);
-  return { date: today, habits:{}, br:'', brDone:false, todayPins: [null, null, null], dw:{}, dwLabel:{}, dwNotes:{}, windDown: {}, water:0, notes: s.notes || '', brPrompts: keepPrompts ? s.brPrompts || {} : {}, brPromptDate: today, habitStreak, dwCollapsed: s.dwCollapsed, waterReminderEnabled: s.waterReminderEnabled || false, waterReminderNext: null, windDownReminderEnabled: s.windDownReminderEnabled || false, windDownReminderNext: null, waterIntervalMin: getReminderSettings(s).intervalMin, windDownTime: getReminderSettings(s).windDownTime, waterQuickMl: getWaterQuickMl(s), waterGoalMl: getWaterGoalMl(s), customHabits: getCustomHabits(s), habitsV2: true, resetItems: getResetItems(s), streakHabits: Array.isArray(s.streakHabits) ? getStreakHabits(s) : null, progressColor: getProgressColor(s), doneColor: getDoneColor(s), focus: s.focus, ...briefKeep(s) };
+  return { date: today, habits:{}, br:'', brDone:false, todayPins: [null, null, null], workPins: { deep: [null, null], shallow: [null, null] }, windDown: {}, water:0, notes: s.notes || '', brPrompts: keepPrompts ? s.brPrompts || {} : {}, brPromptDate: today, habitStreak, waterReminderEnabled: s.waterReminderEnabled || false, waterReminderNext: null, windDownReminderEnabled: s.windDownReminderEnabled || false, windDownReminderNext: null, waterIntervalMin: getReminderSettings(s).intervalMin, windDownTime: getReminderSettings(s).windDownTime, waterQuickMl: getWaterQuickMl(s), waterGoalMl: getWaterGoalMl(s), customHabits: getCustomHabits(s), habitsV2: true, resetItems: getResetItems(s), streakHabits: Array.isArray(s.streakHabits) ? getStreakHabits(s) : null, progressColor: getProgressColor(s), doneColor: getDoneColor(s), focus: s.focus, ...briefKeep(s), ...peopleKeep(s) };
 }
 
 // Writes the browser refused (storage full or blocked), by key, so "Try again" and "Export" can still reach them.
@@ -169,7 +180,13 @@ function persistBrLog(log) { writeKey(BRLOG_KEY, log); }
 // The to-do list. Own key (like the journal log) so daily-state rebuilds never touch it.
 const TASKS_KEY = 'adhd_dashboard_tasks_v1';
 
-const STORE_KEYS = [KEY, BRLOG_KEY, TASKS_KEY];
+// The people page (dates, notes, gift ideas). Own key for the same reason.
+const PEOPLE_KEY = 'adhd_dashboard_people_v1';
+
+// The library page (books). Own key for the same reason.
+const LIBRARY_KEY = 'adhd_dashboard_library_v1';
+
+const STORE_KEYS = [KEY, BRLOG_KEY, TASKS_KEY, PEOPLE_KEY, LIBRARY_KEY];
 let _nativeRestore = null; // while a restore is pending, writeKey saves nothing, so a fresh empty state can't overwrite the saved copy
 function backupToNative(key, value) {
   if (!isNative()) return;

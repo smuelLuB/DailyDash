@@ -21,6 +21,7 @@ function tickTodo(id) {
   setTaskDone(id, !t.completedAt);
   render(getState());
   renderTodoPage();
+  renderWorkPage();
 }
 function todoDueText(t, today) {
   if (!t.dueDate) return '';
@@ -46,7 +47,7 @@ const TODO_SECTIONS = [{ label: "Do now", tiers: [1, 2] }, { label: "Make time f
 function buildTodoList(filter) {
   const s = getState();
   const today = stateIsoDate(s);
-  const all = getTaskStore().tasks.filter(t => filter === 'all' || t.tag === filter);
+  const all = getTaskStore().tasks.filter(t => !t.workType && (filter === 'all' || t.tag === filter));
   const active = dashOrder(all, today);
   const chip = (f, label) => `<button class="todo-chip" data-filter="${f}" aria-pressed="${filter === f}" onclick="setTodoFilter('${f}')">${label}</button>`;
   let html = `<div class="todo-chips" role="group" aria-label="Filter">${chip('all', 'All')}${chip('work', 'Work')}${chip('personal', 'Personal')}</div>`;
@@ -65,6 +66,16 @@ function buildTodoList(filter) {
 // One-tap chips inside the add/edit sheet: exactly one pressed per group.
 function pickChip(btn) {
   btn.parentElement.querySelectorAll('.todo-chip').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+  if (btn.parentElement.dataset.group === 'tag') { // the Type row belongs to Work only
+    const row = document.getElementById('ts-worktype');
+    row.hidden = btn.dataset.value !== 'work';
+    if (row.hidden) row.querySelectorAll('.todo-chip').forEach(b => b.setAttribute('aria-pressed', 'false'));
+  }
+}
+// Optional chip: press again to clear.
+function toggleChip(btn) {
+  const on = btn.getAttribute('aria-pressed') !== 'true';
+  btn.parentElement.querySelectorAll('.todo-chip').forEach(b => b.setAttribute('aria-pressed', String(b === btn && on)));
 }
 function syncTaskTime() {
   const date = document.getElementById('ts-date'), time = document.getElementById('ts-time');
@@ -75,9 +86,9 @@ function buildTaskSheet(id) {
   const t = findTask(id);
   if (id && !t) return '<p class="todo-empty">That task is gone.</p>';
   const v = t || makeTask({});
-  const chips = (group, label, opts, cur) => `<span class="sheet-label" id="ts-${group}-label">${label}</span>
+  const chips = (group, label, opts, cur, fn = 'pickChip') => `<span class="sheet-label" id="ts-${group}-label">${label}</span>
     <div class="todo-chips" role="group" aria-labelledby="ts-${group}-label" data-group="${group}">${opts.map(([val, text]) =>
-      `<button type="button" class="todo-chip" data-value="${val}" aria-pressed="${String(cur) === String(val)}" onclick="pickChip(this)">${text}</button>`).join('')}</div>`;
+      `<button type="button" class="todo-chip" data-value="${val}" aria-pressed="${String(cur) === String(val)}" onclick="${fn}(this)">${text}</button>`).join('')}</div>`;
   return `<form id="task-sheet" onsubmit="saveTaskSheet(); return false;">
     <label class="sheet-label" for="ts-title">Name</label>
     <input class="sheet-input" id="ts-title" type="text" maxlength="200" placeholder="What needs doing?" value="${escapeHtml(v.title)}">
@@ -87,6 +98,7 @@ function buildTaskSheet(id) {
     </div>
     ${chips('importance', 'Importance', [[0, 'Off'], [1, 'High'], [2, 'Medium'], [3, 'Low']], v.importance)}
     ${chips('tag', 'Area', [['personal', 'Personal'], ['work', 'Work']], v.tag)}
+    <div id="ts-worktype" ${v.tag === 'work' ? '' : 'hidden'}>${chips('workType', 'Type', [['deep', 'Deep'], ['shallow', 'Shallow']], v.workType, 'toggleChip')}</div>
     ${t ? `<label class="sheet-label" for="ts-notes">Notes</label><textarea class="sheet-input" id="ts-notes">${escapeHtml(v.notes)}</textarea>` : ''}
     <div class="sheet-actions">
       <button type="submit" class="sheet-save">Save</button>
@@ -99,7 +111,7 @@ function saveTaskSheet() {
   if (!title) return;
   const pressed = g => { const b = document.querySelector('#task-sheet [data-group="' + g + '"] [aria-pressed="true"]'); return b ? b.dataset.value : null; };
   const dueDate = document.getElementById('ts-date').value || null;
-  const fields = { title, dueDate, dueTime: dueDate ? (document.getElementById('ts-time').value || null) : null, importance: Number(pressed('importance')) || 0, tag: pressed('tag') || 'personal' };
+  const fields = { title, dueDate, dueTime: dueDate ? (document.getElementById('ts-time').value || null) : null, importance: Number(pressed('importance')) || 0, tag: pressed('tag') || 'personal', workType: pressed('workType') };
   if (_taskSheetId) {
     const notes = document.getElementById('ts-notes');
     updateTask(_taskSheetId, notes ? { ...fields, notes: notes.value } : fields);
@@ -108,6 +120,7 @@ function saveTaskSheet() {
   }
   closeDrawer(); // renders the dashboard
   renderTodoPage();
+  renderWorkPage();
 }
 function deleteTaskFromSheet() {
   const t = findTask(_taskSheetId);
@@ -115,4 +128,5 @@ function deleteTaskFromSheet() {
   deleteTask(t.id);
   closeDrawer(); // renders the dashboard
   renderTodoPage();
+  renderWorkPage();
 }

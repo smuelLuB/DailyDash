@@ -4,7 +4,7 @@
 // See: https://github.com/smuelLuB/DailyDash/issues/6
 
 /* ── CACHE CONFIG ────────────────────────────────────────────────── */
-const CACHE_VERSION = 'v25';
+const CACHE_VERSION = 'v33';
 const CACHE_NAME = 'app-' + CACHE_VERSION;
 
 // Precached URLs (also listed in sync-deploy.sh and native/copy-web.js) — installed atomically on the install event.
@@ -24,6 +24,7 @@ const PRECACHE_URLS = [
   './js/winddown.js',
   './js/todo.js',
   './js/habits.js',
+  './js/work.js',
   './js/dashboard.js',
   './js/drawer.js',
   './js/water.js',
@@ -31,6 +32,8 @@ const PRECACHE_URLS = [
   './js/settings.js',
   './js/reminders.js',
   './js/briefing.js',
+  './js/people.js',
+  './js/library.js',
   './js/nav.js',
   './js/main.js',
   './manifest.json',

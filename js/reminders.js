@@ -69,6 +69,8 @@ const webReminders = {
   // The morning briefing notification is native-only (web timers are unreliable); the page itself works on the web.
   scheduleBrief: async () => {},
   cancelBrief: async () => {},
+  schedulePeople: async () => {},
+  cancelPeople: async () => {},
   // The in-page focus tick fires fireFocusDoneNotification on the web, so nothing to schedule.
   scheduleFocusDone: async () => {},
   cancelFocusDone: async () => {},
@@ -82,7 +84,9 @@ const NATIVE_CHANNEL_ID = 'dailydash-reminders';
 const WATER_IDS = Array.from({ length: 700 }, (_, i) => ({ id: 1000 + i }));
 // Signature of what this process last scheduled, so a resume within the same process with unchanged
 // settings leaves the tray alone. In memory only: a cold start (always after a force-stop) re-arms once.
-let _nativeSig = { water: null, windDown: null };
+let _nativeSig = { water: null, windDown: null, people: null };
+// People: one one-shot per day with dates coming up, 60 days booked ahead; ids 5000–5059 from the calendar day (peopleNotifId).
+const PEOPLE_IDS = Array.from({ length: 60 }, (_, i) => ({ id: 5000 + i }));
 let exactAlarmsDenied = false; // transient: recomputed on every permission check / sync
 let nativeNotifPermission = 'granted'; // from the OS; refreshed on sync, permission request and Settings open
 let _nativeChannel = null;
@@ -194,6 +198,21 @@ const nativeReminders = {
     })));
   }),
   cancelBrief: () => nativeSerial(() => nativeCancel(BRIEF_ALL_IDS.map(id => ({ id })))),
+  // People: the text is built now (the countdown is live) and booked for the next 60 days; reopening the app rebooks.
+  schedulePeople: (opts = {}) => nativeSerial(async () => {
+    const s = getPeopleSettings(), store = getPeopleStore(), now = new Date();
+    const bookings = s.enabled ? peopleBookings(store, s, now) : [];
+    const sig = [isoDate(now), s.enabled, s.time, s.daysBefore, store.people.length, store.people.reduce((m, p) => p.updatedAt > m ? p.updatedAt : m, ''), exactAlarmsDenied].join('|');
+    if (!opts.force && _nativeSig.people === sig && await nativePendingHas(bookings.map(b => b.id))) return;
+    _nativeSig.people = null;
+    // Cancelling also removes a notification already showing, so once today's time has passed today's id (its alert) is left alone.
+    const todayPassed = new Date(now.getFullYear(), now.getMonth(), now.getDate(), s.h, s.m) <= now;
+    const todayId = peopleNotifId(now);
+    await nativeCancel(todayPassed ? PEOPLE_IDS.filter(x => x.id !== todayId) : PEOPLE_IDS);
+    if (bookings.length) await nativeSchedule(bookings.map(b => ({ id: b.id, title: 'People', body: b.body, schedule: { at: b.at } })));
+    _nativeSig.people = sig;
+  }),
+  cancelPeople: () => nativeSerial(async () => { await nativeCancel(PEOPLE_IDS); _nativeSig.people = null; }),
   scheduleFocusDone: endTime => nativeSerial(async () => {
     await nativeCancel([{ id: 3000 }]);
     await nativeSchedule([{ id: 3000, body: FOCUS_NOTIFICATION_OPTS.body, schedule: { at: new Date(endTime) } }]);
@@ -219,6 +238,7 @@ async function syncNativeReminders() {
   await refreshExactAlarmStatus();
   await syncDailyReminders();
   await reminders.scheduleBrief();
+  await reminders.schedulePeople();
   const f = getState().focus;
   // A past endTime means the alarm already fired: re-scheduling would cancel it out of the tray.
   if (f && f.status === 'running' && f.endTime > Date.now()) await reminders.scheduleFocusDone(f.endTime);
@@ -230,7 +250,7 @@ function syncReminders() {
   return isNative() ? syncNativeReminders() : syncDailyReminders();
 }
 
-const REMINDER_METHODS = ['scheduleWater', 'cancelWater', 'scheduleWindDown', 'cancelWindDown', 'scheduleBrief', 'cancelBrief', 'scheduleFocusDone', 'cancelFocusDone'];
+const REMINDER_METHODS = ['scheduleWater', 'cancelWater', 'scheduleWindDown', 'cancelWindDown', 'scheduleBrief', 'cancelBrief', 'schedulePeople', 'cancelPeople', 'scheduleFocusDone', 'cancelFocusDone'];
 const reminders = window.reminders = { web: webReminders, native: nativeReminders };
 REMINDER_METHODS.forEach(k => { reminders[k] = (...args) => (isNative() ? reminders.native : reminders.web)[k](...args); });
 

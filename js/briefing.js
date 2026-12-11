@@ -72,21 +72,30 @@ function renderBriefFocus(s) {
     line('MIT', items.filter(i => i.slot === 'mit')) +
     line('Then', items.filter(i => i.slot !== 'mit')));
 }
-function renderBriefDeepWork(s) {
-  const blocks = [1, 2].map(n => ({ n, l: ((s.dwLabel && s.dwLabel[n]) || '').trim() })).filter(b => b.l);
-  return blocks.length ? briefSec('Deep work', `<p>${blocks.map(b => 'Block ' + b.n + ': ' + escapeHtml(b.l)).join(' · ')}</p>`) : '';
+function renderBriefWork(s) {
+  const today = stateIsoDate(s), store = getTaskStore();
+  const line = (label, type) => {
+    const ts = workSlotTasks(s, type, store).filter(Boolean);
+    return ts.length ? `<p>${label}: ${ts.map(t => escapeHtml(t.title) + (isOverdue(t, today) ? ' (overdue)' : '')).join(' · ')}</p>` : '';
+  };
+  const html = line('Deep', 'deep') + line('Shallow', 'shallow');
+  return html ? briefSec('Work', html) : '';
 }
 function renderBriefHabits(s) {
   return s.habitStreak > 0 ? briefSec('Habits', `<p>🔥 ${s.habitStreak}-day streak</p>`) : '';
 }
+function renderBriefComingUp(s, now = new Date()) {
+  const items = datesInWindow(getPeopleStore(), now, getPeopleSettings(s).daysBefore);
+  return items.length ? briefSec('Coming up', items.map(e => `<p>${escapeHtml(peopleLine(e))}</p>`).join('')) : '';
+}
 function buildBrief(s = getState(), now = new Date()) {
-  return renderBriefMasthead(s, now) + renderBriefFocus(s) + renderBriefDeepWork(s) + renderBriefHabits(s);
+  return renderBriefMasthead(s, now) + renderBriefFocus(s) + renderBriefComingUp(s, now) + renderBriefWork(s) + renderBriefHabits(s);
 }
 // goTo('brief') runs this: render the page, then swap in the forecast once it arrives.
 async function showBrief() {
   const body = document.getElementById('brief-body'), el = document.getElementById('brief');
   const s = getState();
-  if (fillEmptySlots(s)) render(s); // slots emptied since the last render (e.g. by the refresh button)
+  if (fillEmptySlots(s) | fillWorkSlots(s)) render(s); // both fill (no short-circuit); slots emptied since the last render (e.g. by the refresh button)
   body.innerHTML = buildBrief(s);
   await fetchBriefWeather();
   if (!el.hidden) body.innerHTML = buildBrief(); // pick up the fresh forecast
@@ -99,9 +108,11 @@ function registerBriefTap() {
   try {
     nativeLN().addListener('localNotificationActionPerformed', ev => {
       const id = ev && ev.notification && ev.notification.id;
-      if (BRIEF_ALL_IDS.includes(id) || id === 2000) { if (_drawerType) closeDrawer(); }
+      const people = id >= 5000 && id < 5060;
+      if (BRIEF_ALL_IDS.includes(id) || id === 2000 || people) { if (_drawerType) closeDrawer(); }
       if (BRIEF_ALL_IDS.includes(id)) openBrief();
       else if (id === 2000) goTo('winddown');
+      else if (people) goTo('people');
       else if (ev.actionId === 'add-water') quickAddWater(getWaterQuickMl());
     });
   } catch {}

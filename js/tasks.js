@@ -1,6 +1,7 @@
 // The to-do task store, the Dash Order (what comes first) and the three dashboard slots.
 const TASK_STATUSES = ['in_progress', 'next', 'waiting', 'later'];
 const TASK_TAGS = ['work', 'personal'];
+const WORK_TYPES = ['deep', 'shallow'];
 function makeTask(f = {}) {
   return {
     id: f.id || 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
@@ -10,6 +11,7 @@ function makeTask(f = {}) {
     dueTime: /^\d{4}-\d{2}-\d{2}$/.test(f.dueDate) && HHMM_RE.test(f.dueTime) ? f.dueTime : null,
     importance: [1, 2, 3].includes(f.importance) ? f.importance : 0,
     tag: TASK_TAGS.includes(f.tag) ? f.tag : 'personal',
+    workType: f.tag === 'work' && WORK_TYPES.includes(f.workType) ? f.workType : null, // deep/shallow, Work tasks only
     status: TASK_STATUSES.includes(f.status) ? f.status : 'later',
     reminders: Array.isArray(f.reminders) ? f.reminders : [],
     repeat: f.repeat || null,
@@ -95,7 +97,7 @@ function dashOrder(tasks, planDate) {
   return tasks.filter(t => !t.completedAt).sort(cmpDash(planDate));
 }
 function pickThree(tasks, planDate, excludeIds = []) {
-  return dashOrder(tasks, planDate).filter(t => t.status !== 'waiting' && !excludeIds.includes(t.id)).slice(0, 3);
+  return dashOrder(tasks, planDate).filter(t => !t.workType && t.status !== 'waiting' && !excludeIds.includes(t.id)).slice(0, 3);
 }
 
 // A slot is done when its pinned task exists and is completed.
@@ -107,7 +109,7 @@ function slotDone(s, i, store = getTaskStore()) {
 // Today's three: fill any empty or dangling slot from the Dash Order. Filled slots are never replaced.
 function fillEmptySlots(s, store = getTaskStore()) {
   const pins = [0, 1, 2].map(i => (Array.isArray(s.todayPins) && s.todayPins[i]) || null);
-  const keep = pins.map(id => (id && store.tasks.some(t => t.id === id)) ? id : null);
+  const keep = pins.map(id => (id && store.tasks.some(t => t.id === id && !t.workType)) ? id : null);
   if (keep.includes(null)) {
     const picks = pickThree(store.tasks, stateIsoDate(s), keep.filter(Boolean));
     keep.forEach((id, i) => { if (!id && picks.length) keep[i] = picks.shift().id; });

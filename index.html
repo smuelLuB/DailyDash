@@ -63,10 +63,9 @@
     <!-- HABITS -->
     <div class="section">
       <div class="section-title section-title-row">
-        <span>Habits</span>
+        <button class="title-btn title-link" id="habits-title-btn" onclick="openHabitsPage()">Habits<i class="ti ti-chevron-right" aria-hidden="true"></i></button>
         <span class="title-actions">
-          <button class="title-btn title-link" id="all-habits-btn" onclick="openHabitsPage()">All habits</button>
-          <span class="streak-slot"><!-- same width as the Tasks + button, so All habits lines up with All tasks -->
+          <span class="streak-slot"><!-- same width as the Tasks + button, so the badge lines up with it -->
             <span class="streak-badge" id="streak-badge" aria-label="Current habit streak">
               <i class="ti ti-flame"></i> <span id="streak-count">0</span>
             </span>
@@ -78,10 +77,9 @@
     <!-- TASKS: Ball Roller + MIT + 2 more -->
     <div class="section">
       <div class="section-title section-title-row">
-        <span>Tasks</span>
+        <button class="title-btn title-link" id="tasks-title-btn" onclick="openTodoPage()">Tasks<i class="ti ti-chevron-right" aria-hidden="true"></i></button>
         <span class="title-actions">
           <button class="title-btn" id="repick-btn" onclick="confirmRepick()" aria-label="Refresh today's three from my to-do list"><i class="ti ti-refresh" aria-hidden="true"></i></button>
-          <button class="title-btn title-link" id="all-tasks-btn" onclick="openTodoPage()">All tasks</button>
           <button class="title-btn" id="add-task-btn" onclick="openDrawer('task-add')" aria-label="Add a task"><i class="ti ti-plus" aria-hidden="true"></i></button>
         </span>
       </div>
@@ -114,50 +112,12 @@
       </div>
     </div>
 
-    <!-- DEEP WORK -->
+    <!-- WORK -->
     <div class="section">
-      <details class="dw-details" id="dw-details">
-        <summary class="dw-summary section-title">
-          <i class="ti ti-chevron-right dw-chevron"></i>
-          Deep work
-        </summary>
-        <div class="deep-work">
-          <div class="block-card" id="dw-1" onclick="toggleNested('dw',1)">
-            <i class="ti ti-brain bi"></i>
-            <div class="block-info">
-              <input class="block-name-input" id="dw-name-1" placeholder="Block 1"
-                oninput="save(); labelBlockCheck(1)" onclick="event.stopPropagation()" />
-              <div class="block-sub">morning</div>
-            </div>
-            <div class="dw-actions">
-              <button class="dw-note-btn" id="dw-note-btn-1" onclick="openDrawer('dw-notes', event, 1)" aria-label="Block 1 details">
-                <i class="ti ti-align-left"></i>
-              </button>
-              <button class="dw-note-btn dw-start-btn" id="dw-start-1" onclick="startFocusFromBlock(event)" aria-label="Start focus timer for Block 1">
-                <i class="ti ti-player-play"></i>
-              </button>
-            </div>
-            <button type="button" class="block-dot" role="checkbox" aria-checked="false" aria-label="Deep work Block 1">✓</button>
-          </div>
-          <div class="block-card" id="dw-2" onclick="toggleNested('dw',2)">
-            <i class="ti ti-brain bi"></i>
-            <div class="block-info">
-              <input class="block-name-input" id="dw-name-2" placeholder="Block 2"
-                oninput="save(); labelBlockCheck(2)" onclick="event.stopPropagation()" />
-              <div class="block-sub">afternoon</div>
-            </div>
-            <div class="dw-actions">
-              <button class="dw-note-btn" id="dw-note-btn-2" onclick="openDrawer('dw-notes', event, 2)" aria-label="Block 2 details">
-                <i class="ti ti-align-left"></i>
-              </button>
-              <button class="dw-note-btn dw-start-btn" id="dw-start-2" onclick="startFocusFromBlock(event)" aria-label="Start focus timer for Block 2">
-                <i class="ti ti-player-play"></i>
-              </button>
-            </div>
-            <button type="button" class="block-dot" role="checkbox" aria-checked="false" aria-label="Deep work Block 2">✓</button>
-          </div>
-        </div>
-      </details>
+      <div class="section-title section-title-row">
+        <button class="title-btn title-link" id="work-title-btn" onclick="openWorkPage()">Work<i class="ti ti-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <div id="home-work"></div>
     </div>
 
     <button class="reset-btn" onclick="resetDay()">↺ Reset for new day</button>
@@ -184,6 +144,41 @@
       <h2 class="todo-heading">Wind-down</h2>
     </div>
     <div id="winddown-body"></div>
+  </div>
+</section>
+
+<!-- WORK PAGE -->
+<section id="work-page" class="todo-page" hidden aria-label="Work">
+  <div class="todo-inner">
+    <div class="todo-head">
+      <button class="todo-icon-btn" onclick="closeWorkPage()" aria-label="Back to dashboard"><i class="ti ti-arrow-left" aria-hidden="true"></i></button>
+      <h2 class="todo-heading">Work</h2>
+    </div>
+    <div id="work-body"></div>
+  </div>
+</section>
+
+<!-- PEOPLE PAGE -->
+<section id="people-page" class="todo-page" hidden aria-label="People">
+  <div class="todo-inner">
+    <div class="todo-head">
+      <button class="todo-icon-btn" onclick="closePeoplePage()" aria-label="Back to dashboard"><i class="ti ti-arrow-left" aria-hidden="true"></i></button>
+      <h2 class="todo-heading">People</h2>
+      <button class="todo-icon-btn" onclick="openDrawer('person-add')" aria-label="Add person"><i class="ti ti-plus" aria-hidden="true"></i></button>
+    </div>
+    <div id="people-list"></div>
+  </div>
+</section>
+
+<!-- LIBRARY PAGE -->
+<section id="library-page" class="todo-page" hidden aria-label="Library">
+  <div class="todo-inner">
+    <div class="todo-head">
+      <button class="todo-icon-btn" onclick="closeLibraryPage()" aria-label="Back to dashboard"><i class="ti ti-arrow-left" aria-hidden="true"></i></button>
+      <h2 class="todo-heading">Library</h2>
+      <button class="todo-icon-btn" onclick="openDrawer('book-add', event)" aria-label="Add book"><i class="ti ti-plus" aria-hidden="true"></i></button>
+    </div>
+    <div id="library-body"></div>
   </div>
 </section>
 
@@ -254,6 +249,7 @@
 <script src="js/winddown.js"></script>
 <script src="js/todo.js"></script>
 <script src="js/habits.js"></script>
+<script src="js/work.js"></script>
 <script src="js/dashboard.js"></script>
 <script src="js/drawer.js"></script>
 <script src="js/water.js"></script>
@@ -261,6 +257,8 @@
 <script src="js/settings.js"></script>
 <script src="js/reminders.js"></script>
 <script src="js/briefing.js"></script>
+<script src="js/people.js"></script>
+<script src="js/library.js"></script>
 <script src="js/nav.js"></script>
 <script src="js/main.js"></script>
 </body>

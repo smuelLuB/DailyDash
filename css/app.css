@@ -298,18 +298,6 @@ body {
 .br-sub-row  { display: flex; align-items: center; gap: 12px; }
 
 /* ── DEEP WORK ───────────────────────────────────────────────── */
-.dw-summary {
-  list-style: none;  /* hide default disclosure triangle */
-  cursor: pointer;
-  display: flex; align-items: center; gap: 6px;
-  user-select: none;
-}
-.dw-summary::-webkit-details-marker { display: none; }
-.dw-chevron {
-  font-size: 14px; color: var(--text-muted);
-  transition: rotate 0.2s;
-}
-.dw-details[open] .dw-chevron { rotate: 90deg; }
 .deep-work  { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .block-card {
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
@@ -320,24 +308,21 @@ body {
 .block-card.done   { background: var(--done-bg); border-color: var(--done-border); }
 .block-card .bi    { font-size: 20px; color: var(--text-secondary); flex-shrink: 0; }
 .block-card.done .bi { color: var(--done); }
+.work-title { flex: 1; min-width: 0; background: none; border: none; padding: 0; font: inherit; font-weight: 600; color: var(--text); text-align: left; cursor: pointer; }
+.block-card.done .work-title { color: var(--done); }
+.work-empty { cursor: default; }
+.work-upnext { font-size: 12px; color: var(--text-muted); margin: 10px 0 2px; }
+.work-showall { background: none; border: none; padding: 8px 0; min-height: 44px; font: inherit; font-size: 13px; color: var(--accent-text); cursor: pointer; }
+.work-replace-row { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px; }
+#work-page .todo-row { flex-wrap: wrap; }
 .block-info  { flex: 1; min-width: 0; }
-.block-name-input {
-  background: transparent; border: none; outline: none; padding: 0;
-  font: inherit; font-size: 16px; font-weight: 600; color: var(--text);
-  width: 100%; font-family: var(--font);
-}
-.block-name-input::placeholder { color: var(--text-muted); font-weight: 600; opacity: 1; }
-.block-card.done .block-name-input { color: var(--done); }
-.block-card.done .block-name-input::placeholder { color: var(--done); opacity: 0.7; }
-.dw-note-btn {
+.work-start {
   background: none; border: none; padding: 4px; margin: 0; cursor: pointer;
   color: var(--text-secondary); flex-shrink: 0; display: flex; align-items: center;
-  border-radius: 6px;
+  border-radius: 6px; font-size: 15px;
 }
-.dw-actions { display: flex; flex-direction: column; gap: 2px; flex-shrink: 0; }
-.dw-note-btn i     { font-size: 15px; }
-.dw-note-btn:active { background: var(--surface-2); }
-.dw-note-btn.has-note { color: var(--accent); }
+.work-start:active { background: var(--surface-2); }
+.work-none { background: none; border: none; padding: 8px 0; min-height: 44px; font: inherit; color: var(--text-muted); cursor: pointer; text-align: left; }
 .block-sub   { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
 .block-dot   {
   --check-size: 16px;
@@ -522,7 +507,7 @@ body {
   background: none; border: none; border-radius: var(--radius); color: var(--accent-text);
   font-family: var(--font); font-size: 14px; font-weight: 600; cursor: pointer;
 }
-.title-link { min-width: 7em; justify-content: flex-start; } /* All habits / All tasks: same width, so their labels start at the same x */
+.title-link { padding: 0; justify-content: flex-start; color: inherit; font-size: inherit; } /* Habits / Tasks titles open their page; text stays flush with the section */
 .todo-page[hidden] { display: none; }
 .todo-page {
   position: fixed; inset: 0; z-index: 5; overflow-y: auto; background: var(--bg); color: var(--text);
@@ -563,6 +548,14 @@ summary.todo-tier-head { cursor: pointer; min-height: 48px; display: flex; align
 .todo-meta { font-size: 12px; color: var(--text-muted); }
 .overdue-badge { display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0; align-self: flex-start; font-size: 11px; font-weight: 600; line-height: 1; padding: 3px 7px; border-radius: 999px; background: var(--overdue-bg); border: 1px solid var(--overdue-border); color: var(--overdue); }
 .overdue-badge[hidden] { display: none; }
+.book-act { min-height: 48px; margin-right: 8px; padding: 0 14px; flex-shrink: 0; background: var(--accent-bg); border: 1px solid var(--accent-border); border-radius: var(--radius); color: var(--accent-text); font-family: var(--font); font-size: 14px; font-weight: 600; cursor: pointer; }
+.book-row .todo-main { padding-left: 12px; }
+.book-stars { color: var(--warning); margin-right: 6px; letter-spacing: 1px; }
+.book-stars-pick { display: flex; gap: 4px; }
+.book-star { width: 48px; height: 48px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); color: var(--warning); font-size: 22px; cursor: pointer; }
+.book-star[aria-checked="true"] { background: var(--warning-bg); border-color: var(--warning-border); }
+.sheet-error { min-height: 1.2em; margin-top: 10px; color: var(--overdue); font-size: 14px; }
+.book-review { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .todo-empty { color: var(--text-muted); font-size: 14px; padding: 8px 4px; }
 .sheet-label { display: block; font-size: 13px; font-weight: 600; color: var(--text-secondary); margin: 14px 0 6px; }
 .sheet-input {
@@ -811,3 +804,23 @@ textarea.sheet-input { min-height: 80px; resize: vertical; }
 }
 .focus-pill[hidden] { display: none; }
 .focus-pill:active { opacity: 0.85; }
+
+/* People page */
+.person-card { display: block; width: 100%; text-align: left; font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 8px; min-height: 44px; cursor: pointer; }
+.person-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.person-name { font-weight: 600; }
+.person-gifts { color: var(--text-secondary); font-size: 14px; }
+.person-date { display: block; margin-top: 4px; font-size: 14px; color: var(--text-secondary); }
+.person-date.soon { color: var(--accent-text); font-weight: 600; }
+.person-empty { color: var(--text-secondary); text-align: center; margin: 24px 0 12px; }
+.person-add-btn { display: block; margin: 0 auto; min-height: 44px; padding: 0 20px; font: inherit; font-weight: 600; color: var(--on-accent); background: var(--accent); border: 0; border-radius: var(--radius); cursor: pointer; }
+.ps-date-row { display: grid; grid-template-columns: 1fr 64px 74px 64px 44px; gap: 6px; align-items: center; margin-bottom: 8px; }
+.ps-date-row .sheet-input { min-width: 0; }
+.ps-x { min-width: 44px; min-height: 44px; background: transparent; border: 0; color: var(--text-secondary); cursor: pointer; font: inherit; }
+.ps-link { min-height: 44px; padding: 0 8px; background: transparent; border: 0; color: var(--accent-text); font: inherit; font-weight: 600; cursor: pointer; }
+.ps-gift-add { display: flex; gap: 6px; align-items: center; }
+.ps-gifts { list-style: none; margin: 6px 0 0; padding: 0; }
+.ps-gift { display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
+.ps-gift label { display: flex; gap: 8px; align-items: center; flex: 1; cursor: pointer; }
+.ps-gift.given span { text-decoration: line-through; color: var(--text-muted); }
+.ps-error { color: var(--overdue); margin: 10px 0 0; min-height: 1em; }
