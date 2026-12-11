@@ -78,9 +78,11 @@ function render(s) {
 }
 function updateProgress(s, store = getTaskStore()) {
   const slots = slotsDoneToday(s, store);
+  // Empty slots are not counted; banked ticks still are, even once their slots empty.
+  const slotTotal = Math.max(slots, [0, 1, 2].filter(i => pinnedTask(s, i, store)).length);
   const checks = [
     ...getStreakHabits(s).map(k => s.habits[k]),
-    s.brDone, slots > 0, slots > 1, slots > 2,
+    s.brDone, ...[0, 1, 2].slice(0, slotTotal).map(i => slots > i),
     ...workChecks(s, store),
     getWindDown(s).done,
   ];
