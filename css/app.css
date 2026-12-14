@@ -514,6 +514,11 @@ body {
   padding: calc(1rem + env(safe-area-inset-top, 0)) max(1.25rem, env(safe-area-inset-right, 0)) calc(var(--nav-h) + env(safe-area-inset-bottom, 0) + 1rem) max(1.25rem, env(safe-area-inset-left, 0));
 }
 .todo-inner { max-width: 640px; margin: 0 auto; }
+/* Desktop: one wider centred column on every page; the carousel and styling stay as on mobile */
+@media (min-width: 900px) {
+  .dash, .todo-inner { max-width: 760px; }
+  .brief-header, .brief-body { padding-left: max(1.25rem, calc((100% - 760px) / 2)); padding-right: max(1.25rem, calc((100% - 760px) / 2)); }
+}
 .todo-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
 .todo-heading { flex: 1; font-size: 20px; font-weight: 600; margin: 0; }
 .todo-icon-btn {
