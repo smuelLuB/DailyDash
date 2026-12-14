@@ -1,13 +1,15 @@
 // Page switching: Home plus full-screen pages, one visible at a time, remembered for the day (s.page).
+// The carousel wraps round: Wind-down and Briefing stay in the middle, furthest from Home;
+// a new page goes on one side of them, nearer Home (right of Home: before Wind-down; left: after Briefing).
 const NAV_PAGES = [
   { id: 'home', label: 'Home', icon: 'ti-home' },
   { id: 'tasks', label: 'Tasks', icon: 'ti-list-check' },
-  { id: 'habits', label: 'Habits', icon: 'ti-checks' },
-  { id: 'people', label: 'People', icon: 'ti-users' },
-  { id: 'library', label: 'Library', icon: 'ti-books' },
   { id: 'work', label: 'Work', icon: 'ti-pencil' },
+  { id: 'habits', label: 'Habits', icon: 'ti-checks' },
   { id: 'winddown', label: 'Wind-down', icon: 'ti-moon' },
   { id: 'brief', label: 'Briefing', icon: 'ti-news' },
+  { id: 'people', label: 'People', icon: 'ti-users' },
+  { id: 'library', label: 'Library', icon: 'ti-books' },
 ];
 const PAGE_EL = { tasks: 'todo-page', habits: 'habits-page', people: 'people-page', library: 'library-page', work: 'work-page', winddown: 'winddown-page', brief: 'brief' };
 const PAGE_LINK = { tasks: 'tasks-title-btn', habits: 'habits-title-btn', work: 'work-title-btn' }; // dashboard section title that opens the page
@@ -45,7 +47,9 @@ function goTo(page, opts = {}) {
   else if (page === 'home' && from !== 'home') render(getState()); // the dashboard follows what the page changed
   if (el) { const b = el.querySelector('.todo-icon-btn, .close-btn'); if (b) b.focus(); }
   else if (from !== 'home') {
-    const back = _homeOpener && _homeOpener !== document.body && _homeOpener.isConnected ? _homeOpener : document.getElementById(PAGE_LINK[from]);
+    let back = _homeOpener && _homeOpener !== document.body && _homeOpener.isConnected ? _homeOpener : document.getElementById(PAGE_LINK[from]);
+    // a carousel button too far from Home leaves the arc and hides: keep focus on Home's button instead
+    if (back && back.classList.contains('nav-btn') && Math.abs(navCircularOffset(NAV_PAGES.findIndex(p => p.id === back.dataset.page), 0, NAV_PAGES.length)) > NAV_MAX_OFFSET) back = document.querySelector('.nav-btn[data-page="home"]');
     if (back) back.focus();
     _homeOpener = null;
   }
