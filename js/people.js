@@ -1,5 +1,16 @@
 // People page data: the people store (own key, like tasks) and the pure date rules.
-const PEOPLE_LIMITS = { name: 60, label: 40, gift: 80, notes: 2000, dates: 10, gifts: 30 };
+const PEOPLE_LIMITS = { name: 60, label: 40, gift: 80, notes: 2000, dates: 10, gifts: 30, group: 30, groups: 2 };
+const PEOPLE_GROUPS = ['Family', 'Friends', 'Work']; // built-in labels; custom ones come from the people who use them
+const sameGroup = (a, b) => a.toLowerCase() === b.toLowerCase();
+// Trimmed, capped, no repeats in any case; keeps the first spelling.
+function cleanGroups(list, max = PEOPLE_LIMITS.groups) {
+  const out = [];
+  for (const g of Array.isArray(list) ? list : []) {
+    const name = _str(g, PEOPLE_LIMITS.group);
+    if (name && out.length < max && !out.some(x => sameGroup(x, name))) out.push(name);
+  }
+  return out;
+}
 const _str = (v, max) => (typeof v === 'string' ? v.trim() : '').slice(0, max);
 function daysInMonth(month) { return [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1]; } // Feb = 29: the most a date may hold
 
@@ -18,7 +29,7 @@ function getPeopleStore() {
     const gifts = (Array.isArray(p.gifts) ? p.gifts : []).filter(g => g && typeof g.id === 'string' && g.id && _str(g.text, 1))
       .slice(0, PEOPLE_LIMITS.gifts).map(g => ({ id: g.id, text: _str(g.text, PEOPLE_LIMITS.gift), given: g.given === true }));
     const createdAt = typeof p.createdAt === 'string' ? p.createdAt : ''; // no fresh Date here: a changing value would defeat the rebook signature
-    people.push({ id: p.id, name, dates, notes: typeof p.notes === 'string' ? p.notes.slice(0, PEOPLE_LIMITS.notes) : '', gifts,
+    people.push({ id: p.id, name, dates, notes: typeof p.notes === 'string' ? p.notes.slice(0, PEOPLE_LIMITS.notes) : '', gifts, groups: cleanGroups(p.groups),
       createdAt, updatedAt: typeof p.updatedAt === 'string' ? p.updatedAt : createdAt });
   }
   return { people };
@@ -93,11 +104,26 @@ function personCardHtml(p, today, daysBefore) {
   }).join('');
   return `<button type="button" class="person-card" data-id="${escapeHtml(p.id)}" onclick="openDrawer('person-edit', event, this.dataset.id)"><span class="person-top"><span class="person-name">${escapeHtml(p.name)}</span>${gift}</span>${dates}</button>`;
 }
+// Every label to offer: the built-ins, then custom labels in use, A to Z. A custom spelling of a built-in folds into it.
+function peopleGroupNames(store) {
+  const custom = cleanGroups(store.people.flatMap(p => p.groups), Infinity).filter(g => !PEOPLE_GROUPS.some(b => sameGroup(b, g)));
+  return PEOPLE_GROUPS.concat(custom.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' })));
+}
 function renderPeoplePage() {
   const list = document.getElementById('people-list');
-  const people = peopleSorted(getPeopleStore(), new Date());
-  list.innerHTML = people.length ? people.map(p => personCardHtml(p, new Date(), getPeopleSettings().daysBefore)).join('')
-    : '<p class="person-empty">No one added yet</p><button type="button" class="person-add-btn" onclick="openDrawer(\'person-add\')">Add person</button>';
+  const store = getPeopleStore(), today = new Date(), daysBefore = getPeopleSettings().daysBefore;
+  const people = peopleSorted(store, today);
+  const cards = ps => ps.map(p => personCardHtml(p, today, daysBefore)).join('');
+  if (!people.length) {
+    list.innerHTML = '<p class="person-empty">No one added yet</p><button type="button" class="person-add-btn" onclick="openDrawer(\'person-add\')">Add person</button>';
+    return;
+  }
+  if (!people.some(p => p.groups.length)) { list.innerHTML = cards(people); return; }
+  // A person shows under each of their labels; empty labels are hidden.
+  const sections = peopleGroupNames(store).map(g => [g, people.filter(p => p.groups.some(x => sameGroup(x, g)))])
+    .concat([['No label', people.filter(p => !p.groups.length)]]);
+  list.innerHTML = sections.filter(([, ps]) => ps.length).map(([g, ps]) =>
+    `<section class="todo-tier"><h3 class="todo-tier-head"><span class="todo-tier-label">${escapeHtml(g)}</span></h3>${cards(ps)}</section>`).join('');
 }
 
 // ── Person sheet (drawer 'person-add' / 'person-edit') ──
@@ -176,16 +202,52 @@ function removeGift(id) {
   _personGifts = _personGifts.filter(g => g.id !== id);
   giftsChanged();
   const err = document.getElementById('ps-error');
-  if (err.textContent.startsWith('Up to')) err.textContent = ''; // the gift limit no longer applies; keep any save error
+  if (err.textContent === `Up to ${PEOPLE_LIMITS.gifts} gift ideas`) err.textContent = ''; // the gift limit no longer applies; keep any other message
   document.getElementById('ps-gift-input').focus();
+}
+function personGroupChipHtml(name, on) {
+  return `<button type="button" class="todo-chip" data-value="${escapeHtml(name)}" aria-pressed="${on}" onclick="togglePersonGroup(this)">${escapeHtml(name)}</button>`;
+}
+const GROUPS_FULL_MSG = `Up to ${PEOPLE_LIMITS.groups} labels`;
+// True, with the message shown, when no further label may be pressed; clears the message once there is room.
+function personGroupsFull() {
+  const full = document.querySelectorAll('#ps-groups .todo-chip[aria-pressed="true"]').length >= PEOPLE_LIMITS.groups;
+  const err = document.getElementById('ps-error');
+  // The same message again gets a trailing no-break space, so the role="alert" box is read out again.
+  if (full) err.textContent = err.textContent === GROUPS_FULL_MSG ? GROUPS_FULL_MSG + ' ' : GROUPS_FULL_MSG;
+  else if (err.textContent.startsWith(GROUPS_FULL_MSG)) err.textContent = ''; // keep any save error
+  return full;
+}
+function togglePersonGroup(btn) {
+  const on = btn.getAttribute('aria-pressed') !== 'true';
+  if (on && personGroupsFull()) return;
+  btn.setAttribute('aria-pressed', String(on));
+  if (!on) personGroupsFull();
+}
+// Adds a label from the text box, pressed; a name already offered (any case) presses that chip instead.
+// False (text kept) when two labels are already pressed.
+function addPersonGroup() {
+  const input = document.getElementById('ps-group-input'), name = input.value.trim().slice(0, PEOPLE_LIMITS.group);
+  if (!name) return true;
+  const box = document.getElementById('ps-groups');
+  const chip = [...box.querySelectorAll('.todo-chip')].find(c => sameGroup(c.dataset.value, name));
+  if (!(chip && chip.getAttribute('aria-pressed') === 'true') && personGroupsFull()) { input.focus(); return false; }
+  if (chip) chip.setAttribute('aria-pressed', 'true');
+  else box.insertAdjacentHTML('beforeend', personGroupChipHtml(name, true));
+  input.value = '';
+  return true;
 }
 function buildPersonSheet(id) {
   const p = id ? getPeopleStore().people.find(x => x.id === id) : null;
   if (id && !p) return '<p class="todo-empty">That person is gone.</p>';
   _personGifts = p ? p.gifts.map(g => ({ ...g })) : [];
+  const groups = peopleGroupNames(getPeopleStore()).map(g => personGroupChipHtml(g, !!p && p.groups.some(x => sameGroup(x, g)))).join('');
   return `<form id="person-sheet" onsubmit="savePersonSheet(); return false;">
     <label class="sheet-label" for="ps-name">Name</label>
     <input class="sheet-input" id="ps-name" type="text" maxlength="${PEOPLE_LIMITS.name}" placeholder="Who is it?" value="${p ? escapeHtml(p.name) : ''}">
+    <span class="sheet-label" id="ps-groups-label">Labels</span>
+    <div class="todo-chips" id="ps-groups" role="group" aria-labelledby="ps-groups-label">${groups}</div>
+    <div class="ps-gift-add"><input class="sheet-input" id="ps-group-input" type="text" maxlength="${PEOPLE_LIMITS.group}" placeholder="New label" aria-label="New label" onkeydown="if (event.key === 'Enter') { event.preventDefault(); addPersonGroup(); }"><button type="button" class="ps-link" onclick="addPersonGroup()">+ Add</button></div>
     <span class="sheet-label">Dates</span>
     <div id="ps-dates">${p ? p.dates.map(personDateRowHtml).join('') : ''}</div>
     <button type="button" class="ps-link" id="ps-add-date" onclick="addPersonDateRow()"${p && p.dates.length >= PEOPLE_LIMITS.dates ? ' hidden' : ''}>+ Add date</button>
@@ -211,7 +273,9 @@ function savePersonSheet() {
   document.getElementById('ps-error').textContent = err;
   if (err) { personErrorField(draft).focus(); return; }
   const store = getPeopleStore(), now = new Date().toISOString();
-  const fields = { name: draft.name, dates, notes: document.getElementById('ps-notes').value, gifts: _personGifts.map(g => ({ ...g })), updatedAt: now };
+  if (!addPersonGroup()) return; // a label typed but not added still counts; no room → don't save without it
+  const groups = cleanGroups([...document.querySelectorAll('#ps-groups .todo-chip[aria-pressed="true"]')].map(c => c.dataset.value));
+  const fields = { name: draft.name, dates, groups, notes: document.getElementById('ps-notes').value, gifts: _personGifts.map(g => ({ ...g })), updatedAt: now };
   const p = store.people.find(x => x.id === _personSheetId) || (store.people.push({ id: newPeopleId('p'), createdAt: now }), store.people[store.people.length - 1]);
   Object.assign(p, fields);
   persistPeopleStore(store);
