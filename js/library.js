@@ -91,12 +91,12 @@ function bookDay(iso) { const [y, m, d] = iso.split('-').map(Number); return new
 function bookStars(n) { return n ? `<span class="book-stars" role="img" aria-label="${n} of 5 stars">${'★'.repeat(n)}</span>` : ''; }
 function bookRow(b) {
   const id = escapeHtml(b.id), title = escapeHtml(b.title);
-  const label = escapeHtml(b.title + (b.author ? ' · ' + b.author : ''));
+  const author = b.author ? `<span class="todo-meta book-author">${escapeHtml(b.author)}</span>` : '';
   const meta = b.status === 'reading' && b.started ? `<span class="todo-meta">started ${bookDay(b.started)}</span>`
     : b.status === 'finished' ? `<span class="todo-meta">${bookStars(b.stars)}${b.review ? `<span class="book-review">${escapeHtml(b.review.split('\n')[0])}</span>` : ''}</span>` : '';
   const act = b.status === 'want' ? `<button type="button" class="book-act" data-id="${id}" aria-label="Start ${title}" onclick="startBookFromPage(this.dataset.id)">Start</button>`
     : b.status === 'reading' ? `<button type="button" class="book-act" data-id="${id}" aria-label="Finished ${title}" onclick="openDrawer('book-finish', event, this.dataset.id)">Finished</button>` : '';
-  return `<div class="todo-row book-row"><button type="button" class="todo-main" data-id="${id}" onclick="openDrawer('book-edit', null, this.dataset.id)"><span class="todo-title-text">${label}</span>${meta}</button>${act}</div>`;
+  return `<div class="todo-row book-row"><button type="button" class="todo-main" data-id="${id}" onclick="openDrawer('book-edit', null, this.dataset.id)"><span class="todo-title-text">${title}</span>${author}${meta}</button>${act}</div>`;
 }
 function buildLibraryPage() {
   const s = librarySections();

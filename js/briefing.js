@@ -3,7 +3,7 @@
 // so sections are easy to add, reorder, or give buttons later.
 const briefSec = (title, inner) => `<section class="brief-sec"><h3>${title}</h3>${inner}</section>`;
 function renderBriefMasthead(s, now = new Date()) {
-  const date = longDate(now).toUpperCase();
+  const date = longDate(now);
   return `<div class="brief-masthead"><div class="brief-date">${date}</div>${renderBriefWeather(s)}</div>`;
 }
 

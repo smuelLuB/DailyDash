@@ -1,6 +1,8 @@
 // Startup: date label, day rollover, visibility handling, first render, service worker. Loads last.
 function updateDateLabel() {
-  document.getElementById('date-label').textContent = longDate(new Date());
+  const now = new Date();
+  document.getElementById('date-label').textContent = now.getDate() + ' ' + MONTHS[now.getMonth()];
+  document.getElementById('day-label').textContent = DAYS[now.getDay()];
 }
 updateDateLabel();
 
