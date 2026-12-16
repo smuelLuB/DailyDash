@@ -144,7 +144,7 @@ function getTodayFocus(s = getState()) {
   const store = getTaskStore();
   return SLOT_IDS.map((slot, i) => {
     const t = pinnedTask(s, i, store);
-    return { slot, title: t ? t.title : null, done: !!(t && t.completedAt), overdue: isOverdue(t, stateIsoDate(s)) };
+    return { slot, title: t ? t.title : null, done: !!(t && t.completedAt), overdue: isOverdue(t, stateIsoDate(s)), dueDate: t ? t.dueDate || null : null };
   });
 }
 

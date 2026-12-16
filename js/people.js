@@ -80,6 +80,7 @@ function datesInWindow(store, today, n) {
 }
 function peopleWhen(days) { return days === 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`; }
 const isBirthday = d => d.label.trim().toLowerCase() === 'birthday';
+function openGiftCount(p) { return p.gifts.filter(g => !g.given).length; }
 function peopleLine(e) {
   if (e.age && isBirthday(e.date)) return `${e.person.name} turns ${e.age} ${peopleWhen(e.days)}`;
   return `${e.date.label} (${e.person.name})${e.age ? ` ${e.age} years` : ''} ${peopleWhen(e.days)}`;
@@ -95,7 +96,7 @@ function peopleSorted(store, today) {
   return store.people.slice().sort((a, b) => { const x = soonest(a), y = soonest(b); return x === y ? a.name.localeCompare(b.name) : x < y ? -1 : 1; });
 }
 function personCardHtml(p, today, daysBefore) {
-  const open = p.gifts.filter(g => !g.given).length;
+  const open = openGiftCount(p);
   const gift = open ? `<span class="person-gifts" aria-label="${open} gift idea${open === 1 ? '' : 's'}"><i class="ti ti-gift" aria-hidden="true"></i> ${open}</span>` : '';
   const dates = p.dates.map(d => ({ d, days: daysUntil(d, today) })).sort((a, b) => a.days - b.days).map(({ d, days }) => {
     const age = dateAge(d, today);
