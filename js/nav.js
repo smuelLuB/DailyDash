@@ -104,6 +104,18 @@ function navVisibleSlots(items, selectedIndex, geometry) {
     .sort((a, b) => a.offset - b.offset);
 }
 
+const NAV_STEP_PX = 56;   // px of finger travel per step: the gap between neighbouring icons, so they stay under the finger
+const NAV_TAP_SLOP = 8;   // px: less horizontal movement than this is a tap
+const NAV_FLICK_V = 0.5;  // px/ms: a release at least this fast goes one icon beyond the finger
+const NAV_FLICK_MS = 100; // the release speed is measured over this last stretch of the drag
+
+// Finger left (negative dx) turns the wheel forward; a slow release lands on the nearest icon.
+function navDragSteps(dx, vx) {
+  const raw = -dx / NAV_STEP_PX;
+  const flick = Math.abs(vx) >= NAV_FLICK_V && Math.sign(-vx) === Math.sign(raw);
+  return (flick ? Math.trunc(raw) + Math.sign(raw) : Math.round(raw)) || 0; // || 0: never -0
+}
+
 // ── Carousel controller ──
 const NAV_BTN = 44;        // px, matches .nav-btn (tap target)
 const NAV_RADIUS = 136;    // px: neighbours 24 degrees apart sit 56 px apart, so 44 px buttons never touch
@@ -128,20 +140,23 @@ function navPlace(b, offset, animate) {
   b.style.transform = 'rotate(' + deg + 'deg) translateY(-' + NAV_RADIUS + 'px) rotate(' + (-deg) + 'deg)';
   if (!animate) { void b.offsetWidth; b.style.transition = ''; }
 }
-function paintNav() {
+let _navDrag = 0;                  // steps a drag has turned the wheel past _navPainted (paintNavDrag), until the next paint
+// step: the turn the wheel really makes, when known: a drag can turn it more than half way round.
+function paintNav(step) {
   const n = NAV_PAGES.length, g = getNavGeometry();
-  const prev = _navPainted, turn = prev === null ? null : navCircularOffset(_navIndex, prev, n); // steps the wheel turns, shortest way
-  _navPainted = _navIndex;
+  const prev = _navPainted, drag = _navDrag;
+  const turn = prev === null ? null : (step === undefined ? navCircularOffset(_navIndex, prev, n) : step) - drag; // steps left to turn, shortest way unless told
+  _navPainted = _navIndex; _navDrag = 0;
   document.querySelectorAll('#nav .nav-btn').forEach((b, i) => {
     b.style.left = (g.centerX - NAV_BTN / 2) + 'px';
     b.style.top = (g.circleCenterY - NAV_BTN / 2) + 'px';
     clearTimeout(b._navT);
     const to = navCircularOffset(i, _navIndex, n), on = Math.abs(to) <= NAV_MAX_OFFSET;
     const slot = on ? to : Math.sign(to) * NAV_PARK;
-    const from = turn === null ? to : navCircularOffset(i, prev, n); // where it was before this turn
+    const from = turn === null ? to : navCircularOffset(i, prev + drag, n); // where it was before this turn (part way, after a drag)
     const moved = from - turn;                   // where turning carries it, unwrapped
     if (turn === null) { navPlace(b, slot, false); b.hidden = !on; }
-    else if (moved === to) {                     // stays on its side of the wheel
+    else if (Math.abs(moved - to) < 1e-6) {      // stays on its side of the wheel
       if (on && b.hidden) { navPlace(b, Math.sign(to) * NAV_PARK, false); b.hidden = false; }
       navPlace(b, slot, true);
       if (!on) b._navT = setTimeout(() => { b.hidden = true; }, NAV_MOVE_MS);
@@ -156,6 +171,18 @@ function paintNav() {
     if (NAV_PAGES[i].id === currentPage()) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
   document.getElementById('nav-label').textContent = NAV_PAGES[_navIndex].label;
+}
+// During a drag: the wheel turned part way (steps, positive = forward). _navIndex is untouched until release.
+function paintNavDrag(steps) {
+  const n = NAV_PAGES.length;
+  _navDrag = steps;
+  document.querySelectorAll('#nav .nav-btn').forEach((b, i) => {
+    clearTimeout(b._navT); // a wrap still finishing from paintNav must not move the button under the finger
+    let o = ((i - _navIndex - steps) % n + n) % n;
+    if (o >= n / 2) o -= n;
+    if (Math.abs(o) <= NAV_PARK) { b.hidden = false; navPlace(b, o, false); } else b.hidden = true;
+  });
+  document.getElementById('nav-label').textContent = NAV_PAGES[navWrapIndex(_navIndex + Math.round(steps), n)].label;
 }
 function renderNav() { // on every page change: recentre on the current page
   const track = document.querySelector('#nav .nav-track');
@@ -173,7 +200,8 @@ function renderNav() { // on every page change: recentre on the current page
 }
 function navSelect(index) { _navIndex = navWrapIndex(index, NAV_PAGES.length); paintNav(); }
 function navBrowse(step) {
-  navSelect(_navIndex + step);
+  _navIndex = navWrapIndex(_navIndex + step, NAV_PAGES.length);
+  paintNav(step);
   clearTimeout(_navTimer);
   _navTimer = setTimeout(renderNav, NAV_SNAP_MS);
 }
@@ -181,29 +209,56 @@ _onPageShown.push(renderNav);
 
 (function () {
   const nav = document.getElementById('nav');
-  let startX = null, wheel = 0;
+  let wheel = 0;
+  let drag = null; // the tracked pointer: { id, startX, dragging, samples: [{ x, t }] }; others are ignored
   nav.addEventListener('click', e => {
     const b = e.target.closest('.nav-btn');
     if (_navSwiped) { _navSwiped = false; return; }
     if (b && b.dataset.page !== currentPage()) goTo(b.dataset.page);
     else if (b) renderNav(); // the current page after browsing away: recentre
   });
-  nav.addEventListener('pointerdown', e => { startX = e.clientX; _navSwiped = false; });
-  nav.addEventListener('pointerup', e => {
-    if (startX === null) return;
-    const dx = e.clientX - startX; startX = null;
-    if (Math.abs(dx) >= 30) { _navSwiped = true; navBrowse(dx < 0 ? 1 : -1); }
+  nav.addEventListener('pointerdown', e => {
+    if (drag && drag.id !== e.pointerId) return; // a second finger; the same id again means its release never reached #nav
+    drag = { id: e.pointerId, startX: e.clientX, dragging: false, samples: [{ x: e.clientX, t: performance.now() }] };
+    _navSwiped = false;
   });
-  nav.addEventListener('pointercancel', () => { startX = null; });
+  nav.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (!e.buttons) { const d = drag; drag = null; if (d.dragging) navBrowse(0); return; } // released where #nav never heard it: a hovering mouse is not a drag
+    const t = performance.now(), dx = e.clientX - drag.startX;
+    drag.samples.push({ x: e.clientX, t });
+    while (drag.samples.length > 1 && t - drag.samples[0].t > NAV_FLICK_MS) drag.samples.shift();
+    if (!drag.dragging && Math.abs(dx) >= NAV_TAP_SLOP) {
+      drag.dragging = true; _navSwiped = true;
+      clearTimeout(_navTimer); // no snap back under the finger
+      try { nav.setPointerCapture(e.pointerId); } catch (err) {} // only past the slop: capturing earlier retargets a tap's click to #nav
+    }
+    if (drag.dragging) paintNavDrag(-dx / NAV_STEP_PX);
+  });
+  nav.addEventListener('pointerup', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const d = drag; drag = null;
+    if (!d.dragging) return;
+    const now = performance.now(), recent = d.samples.filter(p => now - p.t <= NAV_FLICK_MS);
+    const a = recent[0], z = recent[recent.length - 1];
+    const vx = recent.length < 2 ? 0 : (z.x - a.x) / Math.max(z.t - a.t, 16);
+    navBrowse(navDragSteps(e.clientX - d.startX, vx));
+  });
+  nav.addEventListener('pointercancel', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const d = drag; drag = null;
+    if (d.dragging) navBrowse(0); // the browser took over (a vertical scroll): turn back to where the drag started
+  });
   nav.addEventListener('wheel', e => {
     e.preventDefault();
     wheel += e.deltaX || e.deltaY;
     while (Math.abs(wheel) >= 50) { const d = wheel > 0 ? 1 : -1; wheel -= 50 * d; navBrowse(d); }
   }, { passive: false });
   nav.addEventListener('keydown', e => {
+    _navSwiped = false; // a touch drag fires no click to clear it: a key's click is never the drag's
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); navBrowse(e.key === 'ArrowRight' ? 1 : -1); }
   });
-  window.addEventListener('resize', paintNav);
+  window.addEventListener('resize', () => paintNav());
 })();
 
 window.addEventListener('popstate', () => {
