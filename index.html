@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="text-scale" content="scale" /><!-- text follows the phone font size in Chrome, as it already does in the Android WebView -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' https://cdn.jsdelivr.net; script-src 'self' 'unsafe-inline'; connect-src 'self' https://geocoding-api.open-meteo.com https://api.open-meteo.com; img-src 'self' data:; manifest-src 'self';" />
   <meta name="theme-color" content="#f8f8f7" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#1a1a18" media="(prefers-color-scheme: dark)" />
@@ -217,7 +218,7 @@
 <!-- DRAWER -->
 <div class="drawer" id="drawer" inert role="dialog" aria-modal="true" aria-label="Side panel">
   <div class="drawer-header">
-    <i class="ti" id="drawer-icon" style="font-size:22px;color:var(--text-secondary)"></i>
+    <i class="ti" id="drawer-icon" style="font-size:1.375rem;color:var(--text-secondary)"></i>
     <div class="drawer-title" id="drawer-title"></div>
     <button class="close-btn" onclick="closeDrawer()" aria-label="Close">
       <i class="ti ti-x"></i>
