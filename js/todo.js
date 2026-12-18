@@ -44,6 +44,19 @@ function todoRow(t, today) {
 }
 // Page sections: the four Dash Order tiers regrouped (urgent = Overdue + Due soon), then the finished history.
 const TODO_SECTIONS = [{ label: "Do now", tiers: [1, 2] }, { label: "Make time for", tiers: [3] }, { label: "Someday", tiers: [4], collapsed: true }, { label: "Done", collapsed: true }];
+// A collapsible page section (Tasks, Work, People, Library). The choice is stored in state.sectionOpen under key; `extra` adds attributes.
+function tierSection(key, headHtml, bodyHtml, defaultOpen, extra = '') {
+  return `<details class="todo-tier" data-sec="${escapeHtml(key)}"${defaultOpen ? ' data-def-open' : ''}${extra}${sectionIsOpen(key, defaultOpen) ? ' open' : ''}><summary class="todo-tier-head">${headHtml}<i class="ti ti-chevron-down settings-chevron" aria-hidden="true"></i></summary>${bodyHtml}</details>`;
+}
+document.addEventListener('toggle', e => { // toggle does not bubble, so capture; no re-render needed
+  const d = e.target;
+  if (!d.matches || !d.matches('details.todo-tier[data-sec]')) return;
+  const s = getState(), o = getSectionOpen(s), key = d.dataset.sec;
+  // details rendered open also fire toggle on insert: skip when nothing changed, default included, so untouched sections stay unsaved
+  if (sectionIsOpen(key, d.hasAttribute('data-def-open')) === d.open) return;
+  s.sectionOpen = { ...o, [key]: d.open };
+  persist(s);
+}, true);
 function buildTodoList(filter) {
   const s = getState();
   const today = stateIsoDate(s);
@@ -56,9 +69,7 @@ function buildTodoList(filter) {
     if (!sec.rows.length) return;
     const head = `<span class="todo-tier-label">${sec.label}</span> <span class="todo-tier-count">${sec.rows.length}</span>`;
     const body = sec.rows.map(t => todoRow(t, today)).join('');
-    html += sec.collapsed
-      ? `<details class="todo-tier"><summary class="todo-tier-head">${head}</summary>${body}</details>`
-      : `<section class="todo-tier"><h3 class="todo-tier-head">${head}</h3>${body}</section>`;
+    html += tierSection('tasks:' + sec.label, head, body, !sec.collapsed);
   });
   if (!all.length) html += '<p class="todo-empty">No tasks yet. Tap + to add one.</p>';
   return html;

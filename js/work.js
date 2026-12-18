@@ -84,12 +84,12 @@ function buildWorkPage(s) {
       const choices = open ? `<div class="work-replace-row">${slots.map((st, i) => `<button type="button" class="todo-chip work-replace" data-id="${id}" data-slot="${i}" onclick="swapWorkSlot('${type}', Number(this.dataset.slot), this.dataset.id)">${st ? 'Replace ' + escapeHtml(st.title) : 'Empty slot'}</button>`).join('')}</div>` : '';
       return workRow(t, today, swap + choices);
     });
-    html += `<section class="todo-tier" data-work="${type}"><h3 class="todo-tier-head"><span class="todo-tier-label">${WORK_LABEL[type]}</span></h3>
+    html += tierSection('work:' + type, `<span class="todo-tier-label">${WORK_LABEL[type]}</span>`, `
       <div class="deep-work">${slots.map(t => workCard(t, today)).join('')}</div>
-      ${rows.length ? '<div class="work-upnext">Up next</div>' + workList(type, rows) : ''}</section>`;
+      ${rows.length ? '<div class="work-upnext">Up next</div>' + workList(type, rows) : ''}`, true, ` data-work="${type}"`);
   });
   const done = store.tasks.filter(t => t.workType && t.completedAt).sort((a, b) => cmpStr(b.completedAt, a.completedAt));
-  if (done.length) html += `<section class="todo-tier" data-work="done"><h3 class="todo-tier-head"><span class="todo-tier-label">Done</span> <span class="todo-tier-count">${done.length}</span></h3>${workList('done', done.map(t => workRow(t, today, '')))}</section>`;
+  if (done.length) html += tierSection('work:done', `<span class="todo-tier-label">Done</span> <span class="todo-tier-count">${done.length}</span>`, workList('done', done.map(t => workRow(t, today, ''))), true, ' data-work="done"');
   return html;
 }
 function tickWork(id) {

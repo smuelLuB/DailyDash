@@ -101,7 +101,7 @@ function bookRow(b) {
 function buildLibraryPage() {
   const s = librarySections();
   if (!s.reading.length && !s.want.length && !s.finished.length) return `<p class="todo-empty">No books yet</p><button type="button" class="sheet-save" onclick="openDrawer('book-add', event)">Add book</button>`;
-  const sec = (key, label, list, count) => list.length ? `<section class="todo-tier" data-lib="${key}"><h3 class="todo-tier-head"><span class="todo-tier-label">${label}${count ? ` (${list.length})` : ''}</span></h3>${list.map(bookRow).join('')}</section>` : '';
+  const sec = (key, label, list, count) => list.length ? tierSection('library:' + key, `<span class="todo-tier-label">${label}${count ? ` (${list.length})` : ''}</span>`, list.map(bookRow).join(''), true, ` data-lib="${key}"`) : '';
   return sec('reading', 'Reading', s.reading, false) + sec('want', 'Want to read', s.want, true) + sec('finished', 'Finished', s.finished, true);
 }
 function renderLibraryPage() {

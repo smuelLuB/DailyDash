@@ -124,7 +124,7 @@ function renderPeoplePage() {
   const sections = peopleGroupNames(store).map(g => [g, people.filter(p => p.groups.some(x => sameGroup(x, g)))])
     .concat([['No label', people.filter(p => !p.groups.length)]]);
   list.innerHTML = sections.filter(([, ps]) => ps.length).map(([g, ps]) =>
-    `<section class="todo-tier"><h3 class="todo-tier-head"><span class="todo-tier-label">${escapeHtml(g)}</span></h3>${cards(ps)}</section>`).join('');
+    tierSection('people:' + g, `<span class="todo-tier-label">${escapeHtml(g)}</span>`, cards(ps), true)).join('');
 }
 
 // ── Person sheet (drawer 'person-add' / 'person-edit') ──

@@ -29,6 +29,12 @@ function getPeopleSettings(s = getState()) {
   const [h, m] = time.split(':').map(Number);
   return { enabled: !!s.peopleEnabled, daysBefore: intIn(s.peopleDaysBefore, 1, 60, 7), time, h, m };
 }
+// Collapsible page sections the user toggled: key → open boolean (see tierSection). Kept through rollover and resetDay.
+function getSectionOpen(s = getState()) {
+  const o = s.sectionOpen;
+  return o && typeof o === 'object' && !Array.isArray(o) ? Object.fromEntries(Object.entries(o).filter(([, v]) => typeof v === 'boolean')) : {};
+}
+function sectionIsOpen(key, defaultOpen) { const o = getSectionOpen(); return key in o ? o[key] : defaultOpen; }
 function peopleKeep(s) {
   const p = getPeopleSettings(s);
   return { peopleEnabled: p.enabled, peopleDaysBefore: p.daysBefore, peopleTime: p.time };
@@ -109,7 +115,7 @@ function freshDay(s, today, habitStreak) {
   const promptDate = s.brPromptDate || s.date || today;
   const keepPrompts = promptDate === today;
   if (!keepPrompts) archiveBrPrompts(s.brPrompts, promptDate);
-  return { date: today, habits:{}, br:'', brDone:false, todayPins: [null, null, null], workPins: { deep: [null, null], shallow: [null, null] }, windDown: {}, water:0, notes: s.notes || '', brPrompts: keepPrompts ? s.brPrompts || {} : {}, brPromptDate: today, habitStreak, waterReminderEnabled: s.waterReminderEnabled || false, waterReminderNext: null, windDownReminderEnabled: s.windDownReminderEnabled || false, windDownReminderNext: null, waterIntervalMin: getReminderSettings(s).intervalMin, windDownTime: getReminderSettings(s).windDownTime, waterQuickMl: getWaterQuickMl(s), waterGoalMl: getWaterGoalMl(s), customHabits: getCustomHabits(s), habitsV2: true, resetItems: getResetItems(s), streakHabits: Array.isArray(s.streakHabits) ? getStreakHabits(s) : null, progressColor: getProgressColor(s), doneColor: getDoneColor(s), focus: s.focus, ...briefKeep(s), ...peopleKeep(s) };
+  return { date: today, habits:{}, br:'', brDone:false, todayPins: [null, null, null], workPins: { deep: [null, null], shallow: [null, null] }, windDown: {}, water:0, notes: s.notes || '', brPrompts: keepPrompts ? s.brPrompts || {} : {}, brPromptDate: today, habitStreak, waterReminderEnabled: s.waterReminderEnabled || false, waterReminderNext: null, windDownReminderEnabled: s.windDownReminderEnabled || false, windDownReminderNext: null, waterIntervalMin: getReminderSettings(s).intervalMin, windDownTime: getReminderSettings(s).windDownTime, waterQuickMl: getWaterQuickMl(s), waterGoalMl: getWaterGoalMl(s), customHabits: getCustomHabits(s), habitsV2: true, resetItems: getResetItems(s), streakHabits: Array.isArray(s.streakHabits) ? getStreakHabits(s) : null, progressColor: getProgressColor(s), doneColor: getDoneColor(s), focus: s.focus, sectionOpen: getSectionOpen(s), ...briefKeep(s), ...peopleKeep(s) };
 }
 
 // Writes the browser refused (storage full or blocked), by key, so "Try again" and "Export" can still reach them.
